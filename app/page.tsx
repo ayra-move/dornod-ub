@@ -291,8 +291,6 @@ export default function Home() {
                   type="text"
                   required
                   placeholder="Үнийн дүн оруулна уу"
-                    postType ==="₮"
-                  }
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   className="w-full border rounded-lg p-2.5"
@@ -306,93 +304,4 @@ export default function Home() {
                   placeholder="Жишээ: Өглөө 07:00 цагт хөдөлнө, Prius 30"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="w-full border rounded-lg p-2.5"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition"
-            >
-              {submitting ? 'Нийтэлж байна...' : 'Зар нийтлэх'}
-            </button>
-          </form>
-        )}
-
-        <div className="flex flex-wrap gap-2 mb-5">
-          {['Бүгд', 'Дорнод -> УБ', 'УБ -> Дорнод'].map((dir) => (
-            <button
-              key={dir}
-              onClick={() => setFilterDirection(dir)}
-              className={`px-3.5 py-1.5 rounded-full text-sm font-medium border transition ${
-                filterDirection === dir
-                  ? 'bg-blue-700 text-white border-blue-700'
-                  : 'bg-white text-gray-700 border-gray-300'
-              }`}
-            >
-              {dir}
-            </button>
-          ))}
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="ml-auto px-3 py-1.5 rounded-full text-sm border border-gray-300 bg-white"
-          >
-            <option value="Бүгд">Бүх төрөл</option>
-            <option value="Жолооч">Зөвхөн Жолооч</option>
-            <option value="Зорчигч">Зөвхөн Зорчигч</option>
-            <option value="Ачаа илгээх">Зөвхөн Ачаа илгээх</option>
-          </select>
-        </div>
-
-        {loading ? (
-          <p className="text-center text-gray-500 py-10">Уншиж байна...</p>
-        ) : filteredListings.length === 0 ? (
-          <div className="text-center bg-white p-8 rounded-xl border text-gray-500">
-            Одоогоор энэ чиглэлд зар алга байна. Эхний зарыг та оруулаарай!
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filteredListings.map((item) => (
-              <div key={item.id} className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
-                <div className="flex justify-between items-start gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={`text-xs font-bold px-2.5 py-1 rounded-md ${getBadgeStyle(item.post_type)}`}>
-                      {item.post_type}
-                    </span>
-                    <span className="font-bold text-blue-700 text-sm">{item.direction}</span>
-                  </div>
-                  <span className="text-xs font-semibold bg-gray-100 px-2.5 py-1 rounded-md text-gray-700">
-                    Огноо: {item.travel_date}
-                  </span>
-                </div>
-
-                <p className="mt-3 font-semibold text-base">{item.seats_or_cargo}</p>
-
-                {item.location && (
-                  <p className="text-sm text-blue-800 bg-blue-50 inline-block px-2.5 py-0.5 rounded mt-1.5 font-medium">
-                    УБ байршил: {item.location}
-                  </p>
-                )}
-
-                {item.note && <p className="text-sm text-gray-600 mt-1.5">{item.note}</p>}
-
-                <div className="mt-4 pt-3 border-t flex justify-between items-center">
-                  <span className="font-bold text-gray-800">Үнэ: {item.price}</span>
-                  <a
-                    href={`tel:${item.phone}`}
-                    className="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
-                  >
-                    {item.phone} залгах
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </main>
-  );
-}
+                  className="w-full
