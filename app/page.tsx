@@ -291,11 +291,7 @@ export default function Home() {
                   type="text"
                   required
                   placeholder={
-                    postType === 'Жолооч'
-                      ? 'Жишээ: 1 суудал 80,000₮, жижиг ачаа 20,000₮'
-                      : postType === 'Зорчигч'
-                      ? 'Жишээ: 80,000₮'
-                      : 'Жишээ: 20,000₮'
+                    postType ==="₮"
                   }
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
