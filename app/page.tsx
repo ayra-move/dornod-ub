@@ -290,7 +290,7 @@ export default function Home() {
                 <input
                   type="text"
                   required
-                  placeholder={
+                  placeholder="Үнийн дүн оруулна уу"
                     postType ==="₮"
                   }
                   value={price}
