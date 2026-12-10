@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -301,9 +301,6 @@ export default function Home() {
                   onChange={(e) => setPrice(e.target.value)}
                   className="w-full border rounded-lg p-2.5"
                 />
-                <p className="text-xs text-gray-500 mt-1">
-                  Жишиг ханш: 1 суудал 70,000–90,000₮ • Жижиг ачаа 15,000–30,000₮
-                </p>
               </div>
 
               <div className="sm:col-span-2">
