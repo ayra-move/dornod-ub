@@ -28,6 +28,7 @@ interface BookingItem {
   payment_status: string;
   delivery_status: string | null;
   payout_status: string | null;
+  delivery_code: string | null;
 }
 
 const REGIONS = [
@@ -78,6 +79,10 @@ function formatMnt(amount: number): string {
   return `${amount.toLocaleString('en-US')}₮`;
 }
 
+function generateDeliveryCode(): string {
+  return Math.floor(1000 + Math.random() * 9000).toString();
+}
+
 export default function Home() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [bookings, setBookings] = useState<BookingItem[]>([]);
@@ -88,6 +93,11 @@ export default function Home() {
   const [filterDestination, setFilterDestination] = useState('Бүгд');
   const [filterType, setFilterType] = useState('Бүгд');
   const [showForm, setShowForm] = useState(false);
+
+  // Жолооч хүргэлт баталгаажуулах хэсэг
+  const [showVerifyPanel, setShowVerifyPanel] = useState(false);
+  const [verifyCodeInput, setVerifyCodeInput] = useState('');
+  const [verifying, setVerifying] = useState(false);
 
   const [origin, setOrigin] = useState('Дорнод — Чойбалсан');
   const [destination, setDestination] = useState('Улаанбаатар');
@@ -111,12 +121,17 @@ export default function Home() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [bookingQty, setBookingQty] = useState(1);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [createdCodeBanner, setCreatedCodeBanner] = useState<{
+    listingId: number;
+    code: string;
+    total: number;
+  } | null>(null);
 
   const fetchBookings = async () => {
     const { data, error } = await supabase
       .from('bookings')
       .select(
-        'id, listing_id, customer_phone, quantity, total_amount, fee_amount, payout_amount, payment_status, delivery_status, payout_status'
+        'id, listing_id, customer_phone, quantity, total_amount, fee_amount, payout_amount, payment_status, delivery_status, payout_status, delivery_code'
       )
       .order('created_at', { ascending: false });
 
@@ -291,6 +306,7 @@ export default function Home() {
     const totalAmount = unitAmount * qty;
     const feeAmount = Math.round(totalAmount * FEE_RATE);
     const payoutAmount = totalAmount - feeAmount;
+    const deliveryCode = generateDeliveryCode();
 
     setBookingSubmitting(true);
     const { error } = await supabase.from('bookings').insert([
@@ -306,6 +322,7 @@ export default function Home() {
         payment_status: 'pending',
         delivery_status: 'waiting_pickup',
         payout_status: 'pending_payout',
+        delivery_code: deliveryCode,
       },
     ]);
     setBookingSubmitting(false);
@@ -314,9 +331,62 @@ export default function Home() {
       setBookingListingId(null);
       setCustomerPhone('');
       setBookingQty(1);
+      setCreatedCodeBanner({
+        listingId: item.id,
+        code: deliveryCode,
+        total: totalAmount,
+      });
       fetchBookings();
     } else {
       alert('Захиалга үүсгэхэд алдаа гарлаа: ' + error.message);
+    }
+  };
+
+  const handleDriverVerifyDelivery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = verifyCodeInput.trim();
+    if (code.length !== 4) {
+      alert('Хүлээн авагчаас авсан 4 оронтой кодыг оруулна уу.');
+      return;
+    }
+
+    setVerifying(true);
+    const { data, error } = await supabase
+      .from('bookings')
+      .select('*')
+      .eq('delivery_code', code)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (error || !data || data.length === 0) {
+      setVerifying(false);
+      alert('Энэ кодтой ачааны бүртгэл олдсонгүй. Кодоо дахин шалгана уу.');
+      return;
+    }
+
+    const booking = data[0] as BookingItem;
+
+    if (booking.delivery_status === 'delivered') {
+      setVerifying(false);
+      alert('Энэ ачаа өмнө нь "Хүргэгдсэн" гэж баталгаажсан байна.');
+      return;
+    }
+
+    const { error: updateError } = await supabase
+      .from('bookings')
+      .update({ delivery_status: 'delivered' })
+      .eq('id', booking.id);
+
+    setVerifying(false);
+    if (!updateError) {
+      setVerifyCodeInput('');
+      setShowVerifyPanel(false);
+      fetchBookings();
+      alert(
+        `Амжилттай баталгаажлаа!\nАчаа "Хүргэгдсэн" төлөвт орлоо.\nЖолоочид шилжих дүн: ${formatMnt(booking.payout_amount)}`
+      );
+    } else {
+      alert('Баталгаажуулахад алдаа гарлаа: ' + updateError.message);
     }
   };
 
@@ -333,7 +403,7 @@ export default function Home() {
     }
   };
 
-  const handleMarkDeliveredAndPaidOut = async (bookingId: number) => {
+  const handleMarkPayoutDone = async (bookingId: number) => {
     const { error } = await supabase
       .from('bookings')
       .update({ delivery_status: 'delivered', payout_status: 'payout_done' })
@@ -369,23 +439,68 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 pb-12">
       <header className="bg-blue-700 text-white py-5 px-4 shadow-md">
-        <div className="max-w-3xl mx-auto flex justify-between items-center gap-3">
+        <div className="max-w-3xl mx-auto flex flex-wrap justify-between items-center gap-3">
           <div>
             <h1 className="text-xl font-bold">Орон нутаг - УБ (Унаа- Ачаа)</h1>
             <p className="text-xs text-blue-100 mt-0.5">
               Орон нутаг болон Улаанбаатарын жолооч, зорчигч, ачааг холбох самбар
             </p>
           </div>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="bg-amber-400 hover:bg-amber-500 text-gray-900 font-semibold px-4 py-2 rounded-lg text-sm transition shrink-0"
-          >
-            {showForm ? 'Хаах' : '+ Зар нэмэх'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowVerifyPanel(!showVerifyPanel)}
+              className="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-3.5 py-2 rounded-lg text-xs sm:text-sm transition"
+            >
+              {showVerifyPanel ? 'Хаах' : 'Хүргэлт баталгаажуулах'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowForm(!showForm)}
+              className="bg-amber-400 hover:bg-amber-500 text-gray-900 font-semibold px-4 py-2 rounded-lg text-xs sm:text-sm transition"
+            >
+              {showForm ? 'Хаах' : '+ Зар нэмэх'}
+            </button>
+          </div>
         </div>
       </header>
 
       <div className="max-w-3xl mx-auto px-4 mt-6">
+        {showVerifyPanel && (
+          <form
+            onSubmit={handleDriverVerifyDelivery}
+            className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl shadow-sm mb-6 space-y-3"
+          >
+            <div>
+              <h2 className="font-bold text-base text-emerald-950">
+                Жолооч: Ачаа хүргэлт баталгаажуулах
+              </h2>
+              <p className="text-xs text-emerald-800 mt-0.5">
+                Ачааг хүлээлгэж өгсний дараа хүлээн авагчаас 4 оронтой кодыг асууж оруулна уу.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                required
+                placeholder="4 оронтой код (жнь: 5824)"
+                value={verifyCodeInput}
+                onChange={(e) => setVerifyCodeInput(e.target.value.replace(/\D/g, ''))}
+                className="border border-emerald-300 rounded-lg px-3 py-2 text-sm bg-white w-52 font-semibold tracking-widest text-center"
+              />
+              <button
+                type="submit"
+                disabled={verifying}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition"
+              >
+                {verifying ? 'Шалгаж байна...' : 'Хүргэсэн гэж баталгаажуулах'}
+              </button>
+            </div>
+          </form>
+        )}
+
         {showForm && (
           <form
             onSubmit={handleSubmit}
@@ -693,8 +808,6 @@ export default function Home() {
               const isExpired = todayStr ? item.travel_date < todayStr : false;
               const unitAmount = extractNumericPrice(item.price);
               const previewTotal = unitAmount * Math.max(1, bookingQty);
-              const previewFee = Math.round(previewTotal * FEE_RATE);
-              const previewPayout = previewTotal - previewFee;
               const itemBookings = bookings.filter((b) => b.listing_id === item.id);
               const canBookCargo =
                 !isExpired &&
@@ -757,13 +870,31 @@ export default function Home() {
 
                   {item.note && <p className="text-sm text-gray-600 mt-1.5">{item.note}</p>}
 
+                  {createdCodeBanner && createdCodeBanner.listingId === item.id && (
+                    <div className="mt-3 bg-emerald-50 border border-emerald-300 rounded-lg p-3 text-xs space-y-1">
+                      <div className="font-bold text-emerald-950 text-sm">
+                        Ачааны төлбөр бүртгэгдлээ ({formatMnt(createdCodeBanner.total)})
+                      </div>
+                      <p className="text-emerald-900">
+                        Хүлээн авах код:{' '}
+                        <span className="font-bold text-base tracking-widest bg-white px-2 py-0.5 rounded border border-emerald-300">
+                          {createdCodeBanner.code}
+                        </span>
+                      </p>
+                      <p className="text-emerald-800">
+                        Энэ 4 оронтой кодыг ачаа хүлээж авах хүндээ өгөөрэй. Жолооч ачаа хүргэсний дараа энэ кодоор баталгаажуулна.
+                      </p>
+                    </div>
+                  )}
+
                   {itemBookings.length > 0 && (
                     <div className="mt-3 bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-2">
                       <div className="font-semibold text-slate-800">
-                        Ачааны төлбөр ба шилжүүлгийн хяналт ({itemBookings.length})
+                        Ачааны төлбөр ба хүргэлтийн төлөв ({itemBookings.length})
                       </div>
                       {itemBookings.map((b) => {
                         const isPaid = b.payment_status === 'paid';
+                        const isDelivered = b.delivery_status === 'delivered';
                         const isPaidOut = b.payout_status === 'payout_done';
 
                         return (
@@ -771,12 +902,15 @@ export default function Home() {
                             key={b.id}
                             className="bg-white border border-slate-200 rounded-md p-2.5 flex flex-wrap justify-between items-center gap-2"
                           >
-                            <div className="space-y-0.5 text-slate-700">
+                            <div className="space-y-1 text-slate-700">
                               <div className="font-medium">
                                 Илгээгч: {b.customer_phone} ({b.quantity} ширхэг) — Төлбөр: {formatMnt(b.total_amount)}
                               </div>
                               <div>
-                                Шимтгэл 10%: {formatMnt(b.fee_amount)} | Жолоочид шилжүүлэх: {formatMnt(b.payout_amount)}
+                                Шимтгэл 10%: {formatMnt(b.fee_amount)} | Жолоочид (90%):{' '}
+                                <span className="font-semibold text-emerald-700">
+                                  {formatMnt(b.payout_amount)}
+                                </span>
                               </div>
                               <div className="flex flex-wrap gap-1.5 pt-0.5">
                                 <span
@@ -787,6 +921,15 @@ export default function Home() {
                                   }`}
                                 >
                                   {isPaid ? 'Төлбөр төлөгдсөн' : 'Төлбөр хүлээгдэж буй'}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded font-semibold ${
+                                    isDelivered
+                                      ? 'bg-teal-100 text-teal-800'
+                                      : 'bg-gray-100 text-gray-700'
+                                  }`}
+                                >
+                                  {isDelivered ? 'Хүргэгдсэн' : 'Хүргэлт хүлээгдэж буй'}
                                 </span>
                                 <span
                                   className={`px-2 py-0.5 rounded font-semibold ${
@@ -807,16 +950,16 @@ export default function Home() {
                                   onClick={() => handleMarkPaid(b.id)}
                                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 py-1.5 rounded"
                                 >
-                                  Төлбөр төлөгдсөн гэж тэмдэглэх
+                                  Төлбөр төлөгдсөн
                                 </button>
                               )}
                               {isPaid && !isPaidOut && (
                                 <button
                                   type="button"
-                                  onClick={() => handleMarkDeliveredAndPaidOut(b.id)}
+                                  onClick={() => handleMarkPayoutDone(b.id)}
                                   className="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-2.5 py-1.5 rounded"
                                 >
-                                  Хүлээлгэсэн / Мөнгө шилжүүлсэн
+                                  Жолоочид шилжүүлсэн
                                 </button>
                               )}
                             </div>
