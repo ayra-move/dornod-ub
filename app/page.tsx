@@ -14,6 +14,7 @@ interface Listing {
   price: string;
   phone: string;
   note: string;
+  pin_code: string | null;
 }
 
 const REGIONS = [
@@ -51,6 +52,9 @@ const UB_AREAS = [
   'Хаяг руу хүргэж өгнө / Тохиролцоно',
 ];
 
+// Чиний өөрийн админ устгах мастер код (хэрэглэгч кодоо мартвал энэ кодоор устгана)
+const ADMIN_MASTER_PIN = '9999';
+
 export default function Home() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,8 +77,13 @@ export default function Home() {
   const [customLocation, setCustomLocation] = useState('');
   const [price, setPrice] = useState('');
   const [phone, setPhone] = useState('');
+  const [pinCode, setPinCode] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Устгах цонхны state
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [inputPin, setInputPin] = useState('');
 
   const fetchListings = async () => {
     setLoading(true);
@@ -95,7 +104,6 @@ export default function Home() {
     fetchListings();
   }, []);
 
-  // Хуучин ("Дорнод -> УБ") болон шинэ ("Дорнод — Чойбалсан -> Улаанбаатар") форматыг зэрэг таних
   const normalizeRegion = (raw: string) => {
     if (raw === 'УБ' || raw === 'Улаанбаатар') return 'Улаанбаатар';
     const found = REGIONS.find((r) => r === raw || r.startsWith(`${raw} —`));
@@ -150,6 +158,10 @@ export default function Home() {
       alert('Хаанаас болон Хаашаа чиглэл өөр байх ёстой.');
       return;
     }
+    if (pinCode.trim().length !== 4) {
+      alert('Зараа дараа нь устгах 4 оронтой тоо оруулна уу.');
+      return;
+    }
 
     setSubmitting(true);
 
@@ -174,6 +186,7 @@ export default function Home() {
         location: finalLocation,
         price: price.trim(),
         phone,
+        pin_code: pinCode.trim(),
         note,
       },
     ]);
@@ -183,11 +196,28 @@ export default function Home() {
       setShowForm(false);
       setPrice('');
       setPhone('');
+      setPinCode('');
       setNote('');
       setCustomLocation('');
       fetchListings();
     } else {
       alert('Алдаа гарлаа: ' + error.message);
+    }
+  };
+
+  const handleDeleteListing = async (item: Listing) => {
+    const trimmedPin = inputPin.trim();
+    if (trimmedPin === ADMIN_MASTER_PIN || (item.pin_code && trimmedPin === item.pin_code)) {
+      const { error } = await supabase.from('listings').delete().eq('id', item.id);
+      if (!error) {
+        setDeletingId(null);
+        setInputPin('');
+        fetchListings();
+      } else {
+        alert('Устгахад алдаа гарлаа: ' + error.message);
+      }
+    } else {
+      alert('ПИН код буруу байна!');
     }
   };
 
@@ -414,6 +444,22 @@ export default function Home() {
                 />
               </div>
 
+              <div>
+                <label className="block text-sm font-medium mb-1">
+                  Устгах 4 оронтой код *
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  required
+                  placeholder="Жишээ: 1234 (Суудал дүүрвэл устгах код)"
+                  value={pinCode}
+                  onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
+                  className="w-full border rounded-lg p-2.5"
+                />
+              </div>
+
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium mb-1">
                   {postType === 'Жолооч'
@@ -550,14 +596,59 @@ export default function Home() {
 
                 {item.note && <p className="text-sm text-gray-600 mt-1.5">{item.note}</p>}
 
-                <div className="mt-4 pt-3 border-t flex justify-between items-center">
+                <div className="mt-4 pt-3 border-t flex flex-wrap justify-between items-center gap-2">
                   <span className="font-bold text-gray-800">Үнэ: {item.price}</span>
-                  <a
-                    href={`tel:${item.phone}`}
-                    className="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
-                  >
-                    {item.phone} залгах
-                  </a>
+
+                  <div className="flex items-center gap-2">
+                    {deletingId === item.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={4}
+                          placeholder="ПИН код"
+                          value={inputPin}
+                          onChange={(e) => setInputPin(e.target.value.replace(/\D/g, ''))}
+                          className="w-20 border rounded-lg px-2 py-1.5 text-sm text-center"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteListing(item)}
+                          className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-2.5 py-2 rounded-lg"
+                        >
+                          Устгах
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeletingId(null);
+                            setInputPin('');
+                          }}
+                          className="text-xs text-gray-500 px-1.5 py-1.5"
+                        >
+                          Болих
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeletingId(item.id);
+                          setInputPin('');
+                        }}
+                        className="text-xs text-gray-500 hover:text-red-600 border border-gray-200 hover:border-red-200 px-2.5 py-2 rounded-lg transition"
+                      >
+                        Хаах / Устгах
+                      </button>
+                    )}
+
+                    <a
+                      href={`tel:${item.phone}`}
+                      className="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
+                    >
+                      {item.phone} залгах
+                    </a>
+                  </div>
                 </div>
               </div>
             ))}
