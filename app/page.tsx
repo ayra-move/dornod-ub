@@ -832,7 +832,7 @@ export default function Home() {
                       className="mt-3 p-3.5 bg-purple-50 border border-purple-200 rounded-lg space-y-3"
                     >
                       <div className="font-semibold text-sm text-purple-950">
-                        Ачаа өгөх үеийн төлбөр ба шимтгэлийн тооцоо
+                        Ачаа өгөх үеийн төлбөр
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -861,19 +861,9 @@ export default function Home() {
                       </div>
 
                       {unitAmount > 0 ? (
-                        <div className="bg-white border border-purple-100 rounded-lg p-2.5 text-xs space-y-1">
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">Сайт дээр төлөх дүн:</span>
-                            <span className="font-bold text-gray-900">{formatMnt(previewTotal)}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">Шимтгэл (10%):</span>
-                            <span className="font-semibold text-amber-700">-{formatMnt(previewFee)}</span>
-                          </div>
-                          <div className="flex justify-between pt-1 border-t">
-                            <span className="text-gray-700 font-medium">Хүлээлгэсний дараа жолоочид (90%):</span>
-                            <span className="font-bold text-emerald-700">{formatMnt(previewPayout)}</span>
-                          </div>
+                        <div className="bg-white border border-purple-100 rounded-lg p-2.5 text-xs flex justify-between items-center">
+                          <span className="text-gray-600 font-medium">Төлөх нийт дүн:</span>
+                          <span className="font-bold text-sm text-gray-900">{formatMnt(previewTotal)}</span>
                         </div>
                       ) : (
                         <p className="text-xs text-amber-800 bg-amber-100 px-2.5 py-1.5 rounded">
