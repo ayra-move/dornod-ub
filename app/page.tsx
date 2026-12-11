@@ -57,6 +57,7 @@ const ADMIN_MASTER_PIN = '9999';
 export default function Home() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
+  const [todayStr, setTodayStr] = useState('');
 
   const [filterOrigin, setFilterOrigin] = useState('Бүгд');
   const [filterDestination, setFilterDestination] = useState('Бүгд');
@@ -83,26 +84,32 @@ export default function Home() {
 
   const fetchListings = async () => {
     setLoading(true);
-    const twoDaysAgo = new Date();
-    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-    const cutoffDate = twoDaysAgo.toISOString().split('T')[0];
+    try {
+      const twoDaysAgo = new Date();
+      twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+      const cutoffDate = twoDaysAgo.toISOString().split('T')[0];
 
-    const { data, error } = await supabase
-      .from('listings')
-      .select('*')
-      .gte('travel_date', cutoffDate)
-      .order('travel_date', { ascending: true });
+      const { data, error } = await supabase
+        .from('listings')
+        .select('*')
+        .gte('travel_date', cutoffDate)
+        .order('travel_date', { ascending: true });
 
-    if (!error && data) {
-      const today = new Date().toISOString().split('T')[0];
-      const active = data.filter((item) => item.travel_date >= today);
-      const expired = data.filter((item) => item.travel_date < today);
-      setListings([...active, ...expired]);
+      if (!error && data) {
+        const today = new Date().toISOString().split('T')[0];
+        const active = data.filter((item) => item.travel_date >= today);
+        const expired = data.filter((item) => item.travel_date < today);
+        setListings([...active, ...expired]);
+      }
+    } catch (err) {
+      console.error('Failed to fetch listings:', err);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
+    setTodayStr(new Date().toISOString().split('T')[0]);
     fetchListings();
   }, []);
 
@@ -242,7 +249,6 @@ export default function Home() {
   };
 
   const involvesUB = origin === 'Улаанбаатар' || destination === 'Улаанбаатар';
-  const todayStr = new Date().toISOString().split('T')[0];
 
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 pb-12">
@@ -568,7 +574,7 @@ export default function Home() {
         ) : (
           <div className="space-y-3">
             {filteredListings.map((item) => {
-              const isExpired = item.travel_date < todayStr;
+              const isExpired = todayStr ? item.travel_date < todayStr : false;
 
               return (
                 <div
