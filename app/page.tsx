@@ -18,27 +18,27 @@ interface Listing {
 
 const REGIONS = [
   'Улаанбаатар',
-  'Дорнод',
-  'Архангай',
-  'Баян-Өлгий',
-  'Баянхонгор',
-  'Булган',
-  'Говь-Алтай',
-  'Говьсүмбэр',
-  'Дархан-Уул',
-  'Дорноговь',
-  'Дундговь',
-  'Завхан',
-  'Орхон',
-  'Өвөрхангай',
-  'Өмнөговь',
-  'Сүхбаатар',
-  'Сэлэнгэ',
-  'Төв',
-  'Увс',
-  'Ховд',
-  'Хөвсгөл',
-  'Хэнтий',
+  'Дорнод — Чойбалсан',
+  'Архангай — Цэцэрлэг',
+  'Баян-Өлгий — Өлгий',
+  'Баянхонгор — Баянхонгор',
+  'Булган — Булган',
+  'Говь-Алтай — Алтай',
+  'Говьсүмбэр — Чойр',
+  'Дархан-Уул — Дархан',
+  'Дорноговь — Сайншанд',
+  'Дундговь — Мандалговь',
+  'Завхан — Улиастай',
+  'Орхон — Эрдэнэт',
+  'Өвөрхангай — Арвайхээр',
+  'Өмнөговь — Даланзадгад',
+  'Сүхбаатар — Баруун-Урт',
+  'Сэлэнгэ — Сүхбаатар',
+  'Төв — Зуунмод',
+  'Увс — Улаангом',
+  'Ховд — Ховд',
+  'Хөвсгөл — Мөрөн',
+  'Хэнтий — Чингис',
 ];
 
 const UB_AREAS = [
@@ -62,7 +62,7 @@ export default function Home() {
   const [showForm, setShowForm] = useState(false);
 
   // Зар нэмэх state
-  const [origin, setOrigin] = useState('Дорнод');
+  const [origin, setOrigin] = useState('Дорнод — Чойбалсан');
   const [destination, setDestination] = useState('Улаанбаатар');
   const [postType, setPostType] = useState('Жолооч');
   const [travelDate, setTravelDate] = useState('');
@@ -95,14 +95,19 @@ export default function Home() {
     fetchListings();
   }, []);
 
-  // Хуучин болон шинэ direction форматыг (жишээ нь "Дорнод -> УБ" эсвэл "Дорнод -> Улаанбаатар") задлах
+  // Хуучин ("Дорнод -> УБ") болон шинэ ("Дорнод — Чойбалсан -> Улаанбаатар") форматыг зэрэг таних
+  const normalizeRegion = (raw: string) => {
+    if (raw === 'УБ' || raw === 'Улаанбаатар') return 'Улаанбаатар';
+    const found = REGIONS.find((r) => r === raw || r.startsWith(`${raw} —`));
+    return found || raw;
+  };
+
   const parseDirection = (dir: string) => {
     const parts = dir.split('->').map((s) => s.trim());
-    const rawOrigin = parts[0] || '';
-    const rawDest = parts[1] || '';
-    const normOrigin = rawOrigin === 'УБ' ? 'Улаанбаатар' : rawOrigin;
-    const normDest = rawDest === 'УБ' ? 'Улаанбаатар' : rawDest;
-    return { origin: normOrigin, destination: normDest };
+    return {
+      origin: normalizeRegion(parts[0] || ''),
+      destination: normalizeRegion(parts[1] || ''),
+    };
   };
 
   const handleTypeChange = (newType: string) => {
@@ -122,7 +127,7 @@ export default function Home() {
   const handleOriginChange = (newOrigin: string) => {
     setOrigin(newOrigin);
     if (newOrigin === destination) {
-      setDestination(newOrigin === 'Улаанбаатар' ? 'Дорнод' : 'Улаанбаатар');
+      setDestination(newOrigin === 'Улаанбаатар' ? 'Дорнод — Чойбалсан' : 'Улаанбаатар');
     }
     if (newOrigin !== 'Улаанбаатар' && destination !== 'Улаанбаатар') {
       setLocationMode('custom');
@@ -132,7 +137,7 @@ export default function Home() {
   const handleDestinationChange = (newDest: string) => {
     setDestination(newDest);
     if (newDest === origin) {
-      setOrigin(newDest === 'Улаанбаатар' ? 'Дорнод' : 'Улаанбаатар');
+      setOrigin(newDest === 'Улаанбаатар' ? 'Дорнод — Чойбалсан' : 'Улаанбаатар');
     }
     if (origin !== 'Улаанбаатар' && newDest !== 'Улаанбаатар') {
       setLocationMode('custom');
@@ -211,9 +216,9 @@ export default function Home() {
       <header className="bg-blue-700 text-white py-5 px-4 shadow-md">
         <div className="max-w-3xl mx-auto flex justify-between items-center gap-3">
           <div>
-            <h1 className="text-xl font-bold">УБ & 21 Аймаг — Унаа & Ачаа</h1>
+            <h1 className="text-xl font-bold">Орон нутаг - УБ (Унаа- Ачаа)</h1>
             <p className="text-xs text-blue-100 mt-0.5">
-              Улаанбаатар болон 21 аймгийн жолооч, зорчигч, ачаа холбох самбар
+              Орон нутаг болон Улаанбаатарын жолооч, зорчигч, ачааг холбох самбар
             </p>
           </div>
           <button
