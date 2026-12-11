@@ -17,6 +17,19 @@ interface Listing {
   pin_code: string | null;
 }
 
+interface BookingItem {
+  id: number;
+  listing_id: number;
+  customer_phone: string;
+  quantity: number;
+  total_amount: number;
+  fee_amount: number;
+  payout_amount: number;
+  payment_status: string;
+  delivery_status: string | null;
+  payout_status: string | null;
+}
+
 const REGIONS = [
   'Улаанбаатар',
   'Дорнод — Чойбалсан',
@@ -53,9 +66,21 @@ const UB_AREAS = [
 ];
 
 const ADMIN_MASTER_PIN = '9999';
+const FEE_RATE = 0.1;
+
+function extractNumericPrice(rawPrice: string): number {
+  const digitsOnly = rawPrice.replace(/[^\d]/g, '');
+  const parsed = parseInt(digitsOnly, 10);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function formatMnt(amount: number): string {
+  return `${amount.toLocaleString('en-US')}₮`;
+}
 
 export default function Home() {
   const [listings, setListings] = useState<Listing[]>([]);
+  const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [todayStr, setTodayStr] = useState('');
 
@@ -81,6 +106,24 @@ export default function Home() {
 
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [inputPin, setInputPin] = useState('');
+
+  const [bookingListingId, setBookingListingId] = useState<number | null>(null);
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [bookingQty, setBookingQty] = useState(1);
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+
+  const fetchBookings = async () => {
+    const { data, error } = await supabase
+      .from('bookings')
+      .select(
+        'id, listing_id, customer_phone, quantity, total_amount, fee_amount, payout_amount, payment_status, delivery_status, payout_status'
+      )
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      setBookings(data);
+    }
+  };
 
   const fetchListings = async () => {
     setLoading(true);
@@ -111,6 +154,7 @@ export default function Home() {
   useEffect(() => {
     setTodayStr(new Date().toISOString().split('T')[0]);
     fetchListings();
+    fetchBookings();
   }, []);
 
   const normalizeRegion = (raw: string) => {
@@ -222,11 +266,83 @@ export default function Home() {
         setDeletingId(null);
         setInputPin('');
         fetchListings();
+        fetchBookings();
       } else {
         alert('Устгахад алдаа гарлаа: ' + error.message);
       }
     } else {
       alert('ПИН код буруу байна!');
+    }
+  };
+
+  const handleCreateCargoBooking = async (e: React.FormEvent, item: Listing) => {
+    e.preventDefault();
+    const unitAmount = extractNumericPrice(item.price);
+    if (unitAmount <= 0) {
+      alert('Энэ зарын үнэ тоон дүнгээр тодорхойгүй байна.');
+      return;
+    }
+    if (!customerPhone.trim()) {
+      alert('Холбогдох утасны дугаараа оруулна уу.');
+      return;
+    }
+
+    const qty = Math.max(1, bookingQty);
+    const totalAmount = unitAmount * qty;
+    const feeAmount = Math.round(totalAmount * FEE_RATE);
+    const payoutAmount = totalAmount - feeAmount;
+
+    setBookingSubmitting(true);
+    const { error } = await supabase.from('bookings').insert([
+      {
+        listing_id: item.id,
+        customer_phone: customerPhone.trim(),
+        quantity: qty,
+        unit_amount: unitAmount,
+        total_amount: totalAmount,
+        fee_amount: feeAmount,
+        payout_amount: payoutAmount,
+        cargo_type: 'cargo',
+        payment_status: 'pending',
+        delivery_status: 'waiting_pickup',
+        payout_status: 'pending_payout',
+      },
+    ]);
+    setBookingSubmitting(false);
+
+    if (!error) {
+      setBookingListingId(null);
+      setCustomerPhone('');
+      setBookingQty(1);
+      fetchBookings();
+    } else {
+      alert('Захиалга үүсгэхэд алдаа гарлаа: ' + error.message);
+    }
+  };
+
+  const handleMarkPaid = async (bookingId: number) => {
+    const { error } = await supabase
+      .from('bookings')
+      .update({ payment_status: 'paid', delivery_status: 'in_transit' })
+      .eq('id', bookingId);
+
+    if (!error) {
+      fetchBookings();
+    } else {
+      alert('Төлөв шинэчлэхэд алдаа гарлаа: ' + error.message);
+    }
+  };
+
+  const handleMarkDeliveredAndPaidOut = async (bookingId: number) => {
+    const { error } = await supabase
+      .from('bookings')
+      .update({ delivery_status: 'delivered', payout_status: 'payout_done' })
+      .eq('id', bookingId);
+
+    if (!error) {
+      fetchBookings();
+    } else {
+      alert('Шилжүүлгийн төлөв шинэчлэхэд алдаа гарлаа: ' + error.message);
     }
   };
 
@@ -478,7 +594,7 @@ export default function Home() {
                 <input
                   type="text"
                   required
-                  placeholder="Үнийн дүн оруулна уу"
+                  placeholder="Жишээ: 50000"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   className="w-full border rounded-lg p-2.5"
@@ -575,6 +691,15 @@ export default function Home() {
           <div className="space-y-3">
             {filteredListings.map((item) => {
               const isExpired = todayStr ? item.travel_date < todayStr : false;
+              const unitAmount = extractNumericPrice(item.price);
+              const previewTotal = unitAmount * Math.max(1, bookingQty);
+              const previewFee = Math.round(previewTotal * FEE_RATE);
+              const previewPayout = previewTotal - previewFee;
+              const itemBookings = bookings.filter((b) => b.listing_id === item.id);
+              const canBookCargo =
+                !isExpired &&
+                (item.post_type === 'Ачаа илгээх' ||
+                  item.seats_or_cargo.toLowerCase().includes('ачаа'));
 
               return (
                 <div
@@ -632,10 +757,166 @@ export default function Home() {
 
                   {item.note && <p className="text-sm text-gray-600 mt-1.5">{item.note}</p>}
 
+                  {itemBookings.length > 0 && (
+                    <div className="mt-3 bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-2">
+                      <div className="font-semibold text-slate-800">
+                        Ачааны төлбөр ба шилжүүлгийн хяналт ({itemBookings.length})
+                      </div>
+                      {itemBookings.map((b) => {
+                        const isPaid = b.payment_status === 'paid';
+                        const isPaidOut = b.payout_status === 'payout_done';
+
+                        return (
+                          <div
+                            key={b.id}
+                            className="bg-white border border-slate-200 rounded-md p-2.5 flex flex-wrap justify-between items-center gap-2"
+                          >
+                            <div className="space-y-0.5 text-slate-700">
+                              <div className="font-medium">
+                                Илгээгч: {b.customer_phone} ({b.quantity} ширхэг) — Төлбөр: {formatMnt(b.total_amount)}
+                              </div>
+                              <div>
+                                Шимтгэл 10%: {formatMnt(b.fee_amount)} | Жолоочид шилжүүлэх: {formatMnt(b.payout_amount)}
+                              </div>
+                              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                <span
+                                  className={`px-2 py-0.5 rounded font-semibold ${
+                                    isPaid
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-amber-100 text-amber-800'
+                                  }`}
+                                >
+                                  {isPaid ? 'Төлбөр төлөгдсөн' : 'Төлбөр хүлээгдэж буй'}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded font-semibold ${
+                                    isPaidOut
+                                      ? 'bg-blue-100 text-blue-800'
+                                      : 'bg-gray-100 text-gray-700'
+                                  }`}
+                                >
+                                  {isPaidOut ? 'Жолоочид шилжүүлсэн' : 'Шилжүүлээгүй'}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {!isPaid && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkPaid(b.id)}
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 py-1.5 rounded"
+                                >
+                                  Төлбөр төлөгдсөн гэж тэмдэглэх
+                                </button>
+                              )}
+                              {isPaid && !isPaidOut && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkDeliveredAndPaidOut(b.id)}
+                                  className="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-2.5 py-1.5 rounded"
+                                >
+                                  Хүлээлгэсэн / Мөнгө шилжүүлсэн
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {bookingListingId === item.id && canBookCargo && (
+                    <form
+                      onSubmit={(e) => handleCreateCargoBooking(e, item)}
+                      className="mt-3 p-3.5 bg-purple-50 border border-purple-200 rounded-lg space-y-3"
+                    >
+                      <div className="font-semibold text-sm text-purple-950">
+                        Ачаа өгөх үеийн төлбөр ба шимтгэлийн тооцоо
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-medium mb-1">Илгээгчийн утас *</label>
+                          <input
+                            type="tel"
+                            required
+                            placeholder="Жишээ: 9911XXXX"
+                            value={customerPhone}
+                            onChange={(e) => setCustomerPhone(e.target.value)}
+                            className="w-full border rounded-lg px-2.5 py-1.5 text-sm bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium mb-1">Ачааны тоо / ширхэг</label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={20}
+                            value={bookingQty}
+                            onChange={(e) => setBookingQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                            className="w-full border rounded-lg px-2.5 py-1.5 text-sm bg-white"
+                          />
+                        </div>
+                      </div>
+
+                      {unitAmount > 0 ? (
+                        <div className="bg-white border border-purple-100 rounded-lg p-2.5 text-xs space-y-1">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Сайт дээр төлөх дүн:</span>
+                            <span className="font-bold text-gray-900">{formatMnt(previewTotal)}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Шимтгэл (10%):</span>
+                            <span className="font-semibold text-amber-700">-{formatMnt(previewFee)}</span>
+                          </div>
+                          <div className="flex justify-between pt-1 border-t">
+                            <span className="text-gray-700 font-medium">Хүлээлгэсний дараа жолоочид (90%):</span>
+                            <span className="font-bold text-emerald-700">{formatMnt(previewPayout)}</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-amber-800 bg-amber-100 px-2.5 py-1.5 rounded">
+                          Зарын үнэ тоон дүнгээр бичигдээгүй байна.
+                        </p>
+                      )}
+
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setBookingListingId(null)}
+                          className="text-xs text-gray-600 px-3 py-1.5 rounded-lg border bg-white"
+                        >
+                          Болих
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={bookingSubmitting}
+                          className="text-xs bg-purple-700 hover:bg-purple-800 text-white font-semibold px-3.5 py-1.5 rounded-lg"
+                        >
+                          {bookingSubmitting ? 'Бүртгэж байна...' : 'Ачааны төлбөр бүртгэх'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
                   <div className="mt-4 pt-3 border-t flex flex-wrap justify-between items-center gap-2">
                     <span className="font-bold text-gray-800">Үнэ: {item.price}</span>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canBookCargo && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBookingListingId(bookingListingId === item.id ? null : item.id);
+                            setBookingQty(1);
+                          }}
+                          className="text-xs bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-semibold px-2.5 py-2 rounded-lg transition"
+                        >
+                          Ачааны төлбөр
+                        </button>
+                      )}
+
                       {deletingId === item.id ? (
                         <div className="flex items-center gap-1.5">
                           <input
