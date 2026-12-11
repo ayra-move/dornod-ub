@@ -16,6 +16,31 @@ interface Listing {
   note: string;
 }
 
+const REGIONS = [
+  'Улаанбаатар',
+  'Дорнод',
+  'Архангай',
+  'Баян-Өлгий',
+  'Баянхонгор',
+  'Булган',
+  'Говь-Алтай',
+  'Говьсүмбэр',
+  'Дархан-Уул',
+  'Дорноговь',
+  'Дундговь',
+  'Завхан',
+  'Орхон',
+  'Өвөрхангай',
+  'Өмнөговь',
+  'Сүхбаатар',
+  'Сэлэнгэ',
+  'Төв',
+  'Увс',
+  'Ховд',
+  'Хөвсгөл',
+  'Хэнтий',
+];
+
 const UB_AREAS = [
   'БЗД / Офицер / Амгалан',
   'Төв / 13-р хороолол / СБД',
@@ -29,16 +54,23 @@ const UB_AREAS = [
 export default function Home() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filterDirection, setFilterDirection] = useState('Бүгд');
+
+  // Шүүлтүүрийн state
+  const [filterOrigin, setFilterOrigin] = useState('Бүгд');
+  const [filterDestination, setFilterDestination] = useState('Бүгд');
   const [filterType, setFilterType] = useState('Бүгд');
   const [showForm, setShowForm] = useState(false);
 
-  const [direction, setDirection] = useState('Дорнод -> УБ');
+  // Зар нэмэх state
+  const [origin, setOrigin] = useState('Дорнод');
+  const [destination, setDestination] = useState('Улаанбаатар');
   const [postType, setPostType] = useState('Жолооч');
   const [travelDate, setTravelDate] = useState('');
   const [seatCount, setSeatCount] = useState('3 суудалтай');
   const [cargoOption, setCargoOption] = useState('Ачаа авна (жижиг/дунд)');
-  const [location, setLocation] = useState(UB_AREAS[0]);
+  const [locationMode, setLocationMode] = useState<'ub' | 'custom'>('ub');
+  const [ubArea, setUbArea] = useState(UB_AREAS[0]);
+  const [customLocation, setCustomLocation] = useState('');
   const [price, setPrice] = useState('');
   const [phone, setPhone] = useState('');
   const [note, setNote] = useState('');
@@ -63,6 +95,16 @@ export default function Home() {
     fetchListings();
   }, []);
 
+  // Хуучин болон шинэ direction форматыг (жишээ нь "Дорнод -> УБ" эсвэл "Дорнод -> Улаанбаатар") задлах
+  const parseDirection = (dir: string) => {
+    const parts = dir.split('->').map((s) => s.trim());
+    const rawOrigin = parts[0] || '';
+    const rawDest = parts[1] || '';
+    const normOrigin = rawOrigin === 'УБ' ? 'Улаанбаатар' : rawOrigin;
+    const normDest = rawDest === 'УБ' ? 'Улаанбаатар' : rawDest;
+    return { origin: normOrigin, destination: normDest };
+  };
+
   const handleTypeChange = (newType: string) => {
     setPostType(newType);
     if (newType === 'Жолооч') {
@@ -77,8 +119,33 @@ export default function Home() {
     }
   };
 
+  const handleOriginChange = (newOrigin: string) => {
+    setOrigin(newOrigin);
+    if (newOrigin === destination) {
+      setDestination(newOrigin === 'Улаанбаатар' ? 'Дорнод' : 'Улаанбаатар');
+    }
+    if (newOrigin !== 'Улаанбаатар' && destination !== 'Улаанбаатар') {
+      setLocationMode('custom');
+    }
+  };
+
+  const handleDestinationChange = (newDest: string) => {
+    setDestination(newDest);
+    if (newDest === origin) {
+      setOrigin(newDest === 'Улаанбаатар' ? 'Дорнод' : 'Улаанбаатар');
+    }
+    if (origin !== 'Улаанбаатар' && newDest !== 'Улаанбаатар') {
+      setLocationMode('custom');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (origin === destination) {
+      alert('Хаанаас болон Хаашаа чиглэл өөр байх ёстой.');
+      return;
+    }
+
     setSubmitting(true);
 
     const combinedDetails =
@@ -86,13 +153,20 @@ export default function Home() {
         ? cargoOption
         : `${seatCount} | ${cargoOption}`;
 
+    const finalLocation =
+      locationMode === 'ub' && (origin === 'Улаанбаатар' || destination === 'Улаанбаатар')
+        ? ubArea
+        : customLocation.trim() || null;
+
+    const formattedDirection = `${origin} -> ${destination}`;
+
     const { error } = await supabase.from('listings').insert([
       {
-        direction,
+        direction: formattedDirection,
         post_type: postType,
         travel_date: travelDate,
         seats_or_cargo: combinedDetails,
-        location,
+        location: finalLocation,
         price: price.trim(),
         phone,
         note,
@@ -105,6 +179,7 @@ export default function Home() {
       setPrice('');
       setPhone('');
       setNote('');
+      setCustomLocation('');
       fetchListings();
     } else {
       alert('Алдаа гарлаа: ' + error.message);
@@ -112,13 +187,15 @@ export default function Home() {
   };
 
   const filteredListings = listings.filter((item) => {
-    const matchDir = filterDirection === 'Бүгд' || item.direction === filterDirection;
+    const parsed = parseDirection(item.direction);
+    const matchOrigin = filterOrigin === 'Бүгд' || parsed.origin === filterOrigin;
+    const matchDest = filterDestination === 'Бүгд' || parsed.destination === filterDestination;
     const matchType =
       filterType === 'Бүгд' ||
       item.post_type === filterType ||
       (filterType === 'Жолооч' && item.post_type.startsWith('Жолооч')) ||
       (filterType === 'Зорчигч' && item.post_type.startsWith('Зорчигч'));
-    return matchDir && matchType;
+    return matchOrigin && matchDest && matchType;
   });
 
   const getBadgeStyle = (type: string) => {
@@ -127,17 +204,21 @@ export default function Home() {
     return 'bg-orange-100 text-orange-800';
   };
 
+  const involvesUB = origin === 'Улаанбаатар' || destination === 'Улаанбаатар';
+
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 pb-12">
       <header className="bg-blue-700 text-white py-5 px-4 shadow-md">
-        <div className="max-w-3xl mx-auto flex justify-between items-center">
+        <div className="max-w-3xl mx-auto flex justify-between items-center gap-3">
           <div>
-            <h1 className="text-xl font-bold">Дорнод - УБ Унаа & Ачаа</h1>
-            <p className="text-xs text-blue-100 mt-0.5">Холын замын жолооч, зорчигч, ачаа холбох самбар</p>
+            <h1 className="text-xl font-bold">УБ & 21 Аймаг — Унаа & Ачаа</h1>
+            <p className="text-xs text-blue-100 mt-0.5">
+              Улаанбаатар болон 21 аймгийн жолооч, зорчигч, ачаа холбох самбар
+            </p>
           </div>
           <button
             onClick={() => setShowForm(!showForm)}
-            className="bg-amber-400 hover:bg-amber-500 text-gray-900 font-semibold px-4 py-2 rounded-lg text-sm transition"
+            className="bg-amber-400 hover:bg-amber-500 text-gray-900 font-semibold px-4 py-2 rounded-lg text-sm transition shrink-0"
           >
             {showForm ? 'Хаах' : '+ Зар нэмэх'}
           </button>
@@ -146,7 +227,10 @@ export default function Home() {
 
       <div className="max-w-3xl mx-auto px-4 mt-6">
         {showForm && (
-          <form onSubmit={handleSubmit} className="bg-white p-5 rounded-xl shadow-md mb-6 border border-blue-100 space-y-4">
+          <form
+            onSubmit={handleSubmit}
+            className="bg-white p-5 rounded-xl shadow-md mb-6 border border-blue-100 space-y-4"
+          >
             <h2 className="font-bold text-lg border-b pb-2">Шинэ зар оруулах</h2>
 
             <div>
@@ -171,14 +255,32 @@ export default function Home() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-1">Чиглэл</label>
+                <label className="block text-sm font-medium mb-1">Хаанаас *</label>
                 <select
-                  value={direction}
-                  onChange={(e) => setDirection(e.target.value)}
+                  value={origin}
+                  onChange={(e) => handleOriginChange(e.target.value)}
                   className="w-full border rounded-lg p-2.5 bg-white"
                 >
-                  <option value="Дорнод -> УБ">Дорнод -&gt; УБ</option>
-                  <option value="УБ -> Дорнод">УБ -&gt; Дорнод</option>
+                  {REGIONS.map((region) => (
+                    <option key={region} value={region}>
+                      {region}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Хаашаа *</label>
+                <select
+                  value={destination}
+                  onChange={(e) => handleDestinationChange(e.target.value)}
+                  className="w-full border rounded-lg p-2.5 bg-white"
+                >
+                  {REGIONS.map((region) => (
+                    <option key={region} value={region}>
+                      {region}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -255,20 +357,44 @@ export default function Home() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1">
-                  {direction === 'Дорнод -> УБ' ? 'УБ-т очих байршил' : 'УБ-аас хөдлөх байршил'}
-                </label>
-                <select
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="w-full border rounded-lg p-2.5 bg-white"
-                >
-                  {UB_AREAS.map((area) => (
-                    <option key={area} value={area}>
-                      {area}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium">
+                    {involvesUB ? 'УБ дахь байршил' : 'Уулзах / авах байршил'}
+                  </label>
+                  {involvesUB && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLocationMode(locationMode === 'ub' ? 'custom' : 'ub')
+                      }
+                      className="text-xs text-blue-700 underline"
+                    >
+                      {locationMode === 'ub' ? 'Өөр байршил бичих' : 'УБ бүсээс сонгох'}
+                    </button>
+                  )}
+                </div>
+
+                {involvesUB && locationMode === 'ub' ? (
+                  <select
+                    value={ubArea}
+                    onChange={(e) => setUbArea(e.target.value)}
+                    className="w-full border rounded-lg p-2.5 bg-white"
+                  >
+                    {UB_AREAS.map((area) => (
+                      <option key={area} value={area}>
+                        {area}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    placeholder="Жишээ: Чойбалсан төв / Сүхбаатар сум"
+                    value={customLocation}
+                    onChange={(e) => setCustomLocation(e.target.value)}
+                    className="w-full border rounded-lg p-2.5"
+                  />
+                )}
               </div>
 
               <div>
@@ -285,7 +411,9 @@ export default function Home() {
 
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium mb-1">
-                  {postType === 'Жолооч' ? 'Үнэ (Заавал оруулна) *' : 'Санал болгох үнэ (Заавал оруулна) *'}
+                  {postType === 'Жолооч'
+                    ? 'Үнэ (Заавал оруулна) *'
+                    : 'Санал болгох үнэ (Заавал оруулна) *'}
                 </label>
                 <input
                   type="text"
@@ -319,24 +447,57 @@ export default function Home() {
           </form>
         )}
 
-        <div className="flex flex-wrap gap-2 mb-5">
-          {['Бүгд', 'Дорнод -> УБ', 'УБ -> Дорнод'].map((dir) => (
-            <button
-              key={dir}
-              onClick={() => setFilterDirection(dir)}
-              className={`px-3.5 py-1.5 rounded-full text-sm font-medium border transition ${
-                filterDirection === dir
-                  ? 'bg-blue-700 text-white border-blue-700'
-                  : 'bg-white text-gray-700 border-gray-300'
-              }`}
+        {/* Хаанаас -> Хаашаа + Төрөл шүүлтүүр */}
+        <div className="bg-white p-3.5 rounded-xl shadow-sm border border-gray-200 mb-5 flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-gray-500">Хаанаас:</span>
+            <select
+              value={filterOrigin}
+              onChange={(e) => setFilterOrigin(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg text-sm border border-gray-300 bg-white"
             >
-              {dir}
+              <option value="Бүгд">Бүгд</option>
+              {REGIONS.map((region) => (
+                <option key={region} value={region}>
+                  {region}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-gray-500">Хаашаа:</span>
+            <select
+              value={filterDestination}
+              onChange={(e) => setFilterDestination(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg text-sm border border-gray-300 bg-white"
+            >
+              <option value="Бүгд">Бүгд</option>
+              {REGIONS.map((region) => (
+                <option key={region} value={region}>
+                  {region}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {(filterOrigin !== 'Бүгд' || filterDestination !== 'Бүгд') && (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterOrigin('Бүгд');
+                setFilterDestination('Бүгд');
+              }}
+              className="text-xs text-blue-700 hover:underline px-1.5"
+            >
+              Цэвэрлэх
             </button>
-          ))}
+          )}
+
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="ml-auto px-3 py-1.5 rounded-full text-sm border border-gray-300 bg-white"
+            className="ml-auto px-3 py-1.5 rounded-lg text-sm border border-gray-300 bg-white"
           >
             <option value="Бүгд">Бүх төрөл</option>
             <option value="Жолооч">Зөвхөн Жолооч</option>
@@ -354,10 +515,17 @@ export default function Home() {
         ) : (
           <div className="space-y-3">
             {filteredListings.map((item) => (
-              <div key={item.id} className="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+              <div
+                key={item.id}
+                className="bg-white p-4 rounded-xl shadow-sm border border-gray-200"
+              >
                 <div className="flex justify-between items-start gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`text-xs font-bold px-2.5 py-1 rounded-md ${getBadgeStyle(item.post_type)}`}>
+                    <span
+                      className={`text-xs font-bold px-2.5 py-1 rounded-md ${getBadgeStyle(
+                        item.post_type
+                      )}`}
+                    >
                       {item.post_type}
                     </span>
                     <span className="font-bold text-blue-700 text-sm">{item.direction}</span>
@@ -371,7 +539,7 @@ export default function Home() {
 
                 {item.location && (
                   <p className="text-sm text-blue-800 bg-blue-50 inline-block px-2.5 py-0.5 rounded mt-1.5 font-medium">
-                    УБ байршил: {item.location}
+                    Байршил: {item.location}
                   </p>
                 )}
 
