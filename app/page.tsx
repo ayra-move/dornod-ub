@@ -52,20 +52,17 @@ const UB_AREAS = [
   'Хаяг руу хүргэж өгнө / Тохиролцоно',
 ];
 
-// Чиний өөрийн админ устгах мастер код (хэрэглэгч кодоо мартвал энэ кодоор устгана)
 const ADMIN_MASTER_PIN = '9999';
 
 export default function Home() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Шүүлтүүрийн state
   const [filterOrigin, setFilterOrigin] = useState('Бүгд');
   const [filterDestination, setFilterDestination] = useState('Бүгд');
   const [filterType, setFilterType] = useState('Бүгд');
   const [showForm, setShowForm] = useState(false);
 
-  // Зар нэмэх state
   const [origin, setOrigin] = useState('Дорнод — Чойбалсан');
   const [destination, setDestination] = useState('Улаанбаатар');
   const [postType, setPostType] = useState('Жолооч');
@@ -81,21 +78,26 @@ export default function Home() {
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Устгах цонхны state
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [inputPin, setInputPin] = useState('');
 
   const fetchListings = async () => {
     setLoading(true);
-    const today = new Date().toISOString().split('T')[0];
+    const twoDaysAgo = new Date();
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+    const cutoffDate = twoDaysAgo.toISOString().split('T')[0];
+
     const { data, error } = await supabase
       .from('listings')
       .select('*')
-      .gte('travel_date', today)
+      .gte('travel_date', cutoffDate)
       .order('travel_date', { ascending: true });
 
     if (!error && data) {
-      setListings(data);
+      const today = new Date().toISOString().split('T')[0];
+      const active = data.filter((item) => item.travel_date >= today);
+      const expired = data.filter((item) => item.travel_date < today);
+      setListings([...active, ...expired]);
     }
     setLoading(false);
   };
@@ -240,6 +242,7 @@ export default function Home() {
   };
 
   const involvesUB = origin === 'Улаанбаатар' || destination === 'Улаанбаатар';
+  const todayStr = new Date().toISOString().split('T')[0];
 
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 pb-12">
@@ -498,7 +501,6 @@ export default function Home() {
           </form>
         )}
 
-        {/* Хаанаас -> Хаашаа + Төрөл шүүлтүүр */}
         <div className="bg-white p-3.5 rounded-xl shadow-sm border border-gray-200 mb-5 flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-gray-500">Хаанаас:</span>
@@ -565,93 +567,128 @@ export default function Home() {
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredListings.map((item) => (
-              <div
-                key={item.id}
-                className="bg-white p-4 rounded-xl shadow-sm border border-gray-200"
-              >
-                <div className="flex justify-between items-start gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`text-xs font-bold px-2.5 py-1 rounded-md ${getBadgeStyle(
-                        item.post_type
-                      )}`}
-                    >
-                      {item.post_type}
-                    </span>
-                    <span className="font-bold text-blue-700 text-sm">{item.direction}</span>
+            {filteredListings.map((item) => {
+              const isExpired = item.travel_date < todayStr;
+
+              return (
+                <div
+                  key={item.id}
+                  className={`p-4 rounded-xl border transition ${
+                    isExpired
+                      ? 'bg-gray-100 border-gray-200 opacity-65'
+                      : 'bg-white shadow-sm border-gray-200'
+                  }`}
+                >
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`text-xs font-bold px-2.5 py-1 rounded-md ${
+                          isExpired
+                            ? 'bg-gray-200 text-gray-600'
+                            : getBadgeStyle(item.post_type)
+                        }`}
+                      >
+                        {item.post_type}
+                      </span>
+                      <span
+                        className={`font-bold text-sm ${
+                          isExpired ? 'text-gray-600' : 'text-blue-700'
+                        }`}
+                      >
+                        {item.direction}
+                      </span>
+                    </div>
+
+                    {isExpired ? (
+                      <span className="text-xs font-bold bg-red-100 text-red-700 px-2.5 py-1 rounded-md">
+                        Хугацаа дууссан ({item.travel_date})
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold bg-gray-100 px-2.5 py-1 rounded-md text-gray-700">
+                        Огноо: {item.travel_date}
+                      </span>
+                    )}
                   </div>
-                  <span className="text-xs font-semibold bg-gray-100 px-2.5 py-1 rounded-md text-gray-700">
-                    Огноо: {item.travel_date}
-                  </span>
-                </div>
 
-                <p className="mt-3 font-semibold text-base">{item.seats_or_cargo}</p>
+                  <p className="mt-3 font-semibold text-base">{item.seats_or_cargo}</p>
 
-                {item.location && (
-                  <p className="text-sm text-blue-800 bg-blue-50 inline-block px-2.5 py-0.5 rounded mt-1.5 font-medium">
-                    Байршил: {item.location}
-                  </p>
-                )}
+                  {item.location && (
+                    <p
+                      className={`text-sm inline-block px-2.5 py-0.5 rounded mt-1.5 font-medium ${
+                        isExpired
+                          ? 'text-gray-600 bg-gray-200'
+                          : 'text-blue-800 bg-blue-50'
+                      }`}
+                    >
+                      Байршил: {item.location}
+                    </p>
+                  )}
 
-                {item.note && <p className="text-sm text-gray-600 mt-1.5">{item.note}</p>}
+                  {item.note && <p className="text-sm text-gray-600 mt-1.5">{item.note}</p>}
 
-                <div className="mt-4 pt-3 border-t flex flex-wrap justify-between items-center gap-2">
-                  <span className="font-bold text-gray-800">Үнэ: {item.price}</span>
+                  <div className="mt-4 pt-3 border-t flex flex-wrap justify-between items-center gap-2">
+                    <span className="font-bold text-gray-800">Үнэ: {item.price}</span>
 
-                  <div className="flex items-center gap-2">
-                    {deletingId === item.id ? (
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={4}
-                          placeholder="ПИН код"
-                          value={inputPin}
-                          onChange={(e) => setInputPin(e.target.value.replace(/\D/g, ''))}
-                          className="w-20 border rounded-lg px-2 py-1.5 text-sm text-center"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteListing(item)}
-                          className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-2.5 py-2 rounded-lg"
-                        >
-                          Устгах
-                        </button>
+                    <div className="flex items-center gap-2">
+                      {deletingId === item.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={4}
+                            placeholder="ПИН код"
+                            value={inputPin}
+                            onChange={(e) => setInputPin(e.target.value.replace(/\D/g, ''))}
+                            className="w-20 border rounded-lg px-2 py-1.5 text-sm text-center bg-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteListing(item)}
+                            className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-2.5 py-2 rounded-lg"
+                          >
+                            Устгах
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeletingId(null);
+                              setInputPin('');
+                            }}
+                            className="text-xs text-gray-500 px-1.5 py-1.5"
+                          >
+                            Болих
+                          </button>
+                        </div>
+                      ) : (
                         <button
                           type="button"
                           onClick={() => {
-                            setDeletingId(null);
+                            setDeletingId(item.id);
                             setInputPin('');
                           }}
-                          className="text-xs text-gray-500 px-1.5 py-1.5"
+                          className="text-xs text-gray-500 hover:text-red-600 border border-gray-200 hover:border-red-200 px-2.5 py-2 rounded-lg transition bg-white"
                         >
-                          Болих
+                          Хаах / Устгах
                         </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeletingId(item.id);
-                          setInputPin('');
-                        }}
-                        className="text-xs text-gray-500 hover:text-red-600 border border-gray-200 hover:border-red-200 px-2.5 py-2 rounded-lg transition"
-                      >
-                        Хаах / Устгах
-                      </button>
-                    )}
+                      )}
 
-                    <a
-                      href={`tel:${item.phone}`}
-                      className="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
-                    >
-                      {item.phone} залгах
-                    </a>
+                      {isExpired ? (
+                        <span className="bg-gray-300 text-gray-600 text-sm font-semibold px-4 py-2 rounded-lg cursor-not-allowed">
+                          Хаагдсан
+                        </span>
+                      ) : (
+                        <a
+                          href={`tel:${item.phone}`}
+                          className="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
+                        >
+                          {item.phone} залгах
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
