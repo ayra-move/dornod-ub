@@ -548,16 +548,7 @@ export default function Home() {
       </header>
 
       <div className="max-w-3xl mx-auto px-4 mt-6">
-        {CARGO_PAYMENT_MAINTENANCE && (
-          <div className="bg-amber-50 border border-amber-300 text-amber-950 rounded-xl p-3.5 mb-5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="font-bold">Түр засвартай:</span> Ачааны онлайн төлбөр болон хүргэлт баталгаажуулах хэсэг тун удахгүй идэвхжинэ. Одоогоор зарын мэдээлэл болон утасны холболтоор туршиж болно.
-            </div>
-            <span className="text-xs font-semibold bg-amber-200/80 text-amber-900 px-2.5 py-1 rounded-md">
-              Тун удахгүй
-            </span>
-          </div>
-        )}
+      
 
         {showFeedback && (
           <form
