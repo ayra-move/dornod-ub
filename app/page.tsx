@@ -83,6 +83,12 @@ function generateDeliveryCode(): string {
   return Math.floor(1000 + Math.random() * 9000).toString();
 }
 
+function buildSmsHref(receiverPhone: string, code: string): string {
+  const cleanPhone = receiverPhone.replace(/[^\d+]/g, '');
+  const message = `Таны ачаа замд гарлаа. Ачаа хүлээж авахдаа жолоочид өгөх 4 оронтой код: ${code}`;
+  return `sms:${cleanPhone}?body=${encodeURIComponent(message)}`;
+}
+
 export default function Home() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [bookings, setBookings] = useState<BookingItem[]>([]);
@@ -94,7 +100,6 @@ export default function Home() {
   const [filterType, setFilterType] = useState('Бүгд');
   const [showForm, setShowForm] = useState(false);
 
-  // Жолооч хүргэлт баталгаажуулах хэсэг
   const [showVerifyPanel, setShowVerifyPanel] = useState(false);
   const [verifyCodeInput, setVerifyCodeInput] = useState('');
   const [verifying, setVerifying] = useState(false);
@@ -119,12 +124,15 @@ export default function Home() {
 
   const [bookingListingId, setBookingListingId] = useState<number | null>(null);
   const [customerPhone, setCustomerPhone] = useState('');
+  const [receiverPhone, setReceiverPhone] = useState('');
   const [bookingQty, setBookingQty] = useState(1);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [createdCodeBanner, setCreatedCodeBanner] = useState<{
     listingId: number;
     code: string;
     total: number;
+    receiverPhone: string;
   } | null>(null);
 
   const fetchBookings = async () => {
@@ -307,6 +315,7 @@ export default function Home() {
     const feeAmount = Math.round(totalAmount * FEE_RATE);
     const payoutAmount = totalAmount - feeAmount;
     const deliveryCode = generateDeliveryCode();
+    const savedReceiverPhone = receiverPhone.trim();
 
     setBookingSubmitting(true);
     const { error } = await supabase.from('bookings').insert([
@@ -330,15 +339,28 @@ export default function Home() {
     if (!error) {
       setBookingListingId(null);
       setCustomerPhone('');
+      setReceiverPhone('');
       setBookingQty(1);
+      setCopiedCode(null);
       setCreatedCodeBanner({
         listingId: item.id,
         code: deliveryCode,
         total: totalAmount,
+        receiverPhone: savedReceiverPhone,
       });
       fetchBookings();
     } else {
       alert('Захиалга үүсгэхэд алдаа гарлаа: ' + error.message);
+    }
+  };
+
+  const handleCopyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(null), 2000);
+    } catch {
+      alert(`Хүлээн авах код: ${code}`);
     }
   };
 
@@ -871,18 +893,33 @@ export default function Home() {
                   {item.note && <p className="text-sm text-gray-600 mt-1.5">{item.note}</p>}
 
                   {createdCodeBanner && createdCodeBanner.listingId === item.id && (
-                    <div className="mt-3 bg-emerald-50 border border-emerald-300 rounded-lg p-3 text-xs space-y-1">
+                    <div className="mt-3 bg-emerald-50 border border-emerald-300 rounded-lg p-3 text-xs space-y-2">
                       <div className="font-bold text-emerald-950 text-sm">
                         Ачааны төлбөр бүртгэгдлээ ({formatMnt(createdCodeBanner.total)})
                       </div>
-                      <p className="text-emerald-900">
-                        Хүлээн авах код:{' '}
-                        <span className="font-bold text-base tracking-widest bg-white px-2 py-0.5 rounded border border-emerald-300">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-emerald-900">Хүлээн авах код:</span>
+                        <span className="font-bold text-base tracking-widest bg-white px-2.5 py-0.5 rounded border border-emerald-300">
                           {createdCodeBanner.code}
                         </span>
-                      </p>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(createdCodeBanner.code)}
+                          className="bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-semibold px-2.5 py-1 rounded"
+                        >
+                          {copiedCode === createdCodeBanner.code ? 'Хуулагдлаа' : 'Код хуулах'}
+                        </button>
+                        <a
+                          href={buildSmsHref(createdCodeBanner.receiverPhone, createdCodeBanner.code)}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1 rounded"
+                        >
+                          {createdCodeBanner.receiverPhone
+                            ? `${createdCodeBanner.receiverPhone} руу SMS илгээх`
+                            : 'SMS-ээр код илгээх'}
+                        </a>
+                      </div>
                       <p className="text-emerald-800">
-                        Энэ 4 оронтой кодыг ачаа хүлээж авах хүндээ өгөөрэй. Жолооч ачаа хүргэсний дараа энэ кодоор баталгаажуулна.
+                        Энэ 4 оронтой кодыг ачаа хүлээж авах хүндээ илгээгээрэй. Жолооч ачаа хүргэсний дараа энэ кодоор баталгаажуулна.
                       </p>
                     </div>
                   )}
@@ -978,7 +1015,7 @@ export default function Home() {
                         Ачаа өгөх үеийн төлбөр
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                           <label className="block text-xs font-medium mb-1">Илгээгчийн утас *</label>
                           <input
@@ -987,6 +1024,16 @@ export default function Home() {
                             placeholder="Жишээ: 9911XXXX"
                             value={customerPhone}
                             onChange={(e) => setCustomerPhone(e.target.value)}
+                            className="w-full border rounded-lg px-2.5 py-1.5 text-sm bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium mb-1">Хүлээн авагчийн утас</label>
+                          <input
+                            type="tel"
+                            placeholder="SMS явуулах дугаар"
+                            value={receiverPhone}
+                            onChange={(e) => setReceiverPhone(e.target.value)}
                             className="w-full border rounded-lg px-2.5 py-1.5 text-sm bg-white"
                           />
                         </div>
