@@ -549,13 +549,6 @@ export default function Home() {
             </button>
             <button
               type="button"
-              onClick={() => setShowVerifyPanel(!showVerifyPanel)}
-              className="bg-emerald-500/80 hover:bg-emerald-600/80 text-white font-semibold px-3 py-2 rounded-lg text-xs sm:text-sm transition"
-            >
-              {showVerifyPanel ? 'Хаах' : 'Хүргэлт баталгаажуулах (Түр засвартай)'}
-            </button>
-            <button
-              type="button"
               onClick={handleToggleForm}
               className="bg-amber-400 hover:bg-amber-500 text-gray-900 font-semibold px-4 py-2 rounded-lg text-xs sm:text-sm transition"
             >
@@ -627,50 +620,6 @@ export default function Home() {
                 </div>
               </>
             )}
-          </form>
-        )}
-
-        {showVerifyPanel && (
-          <form
-            onSubmit={handleDriverVerifyDelivery}
-            className="bg-emerald-50/70 border border-emerald-200 p-4 rounded-xl shadow-sm mb-6 space-y-3 opacity-85"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-bold text-base text-emerald-950">
-                  Жолооч: Ачаа хүргэлт баталгаажуулах
-                </h2>
-                <p className="text-xs text-emerald-800 mt-0.5">
-                  Түр засвартай — тун удахгүй ажиллаж эхэлнэ. Хүлээн авагчаас авах 4 оронтой кодоор хүргэлт баталгаажна.
-                </p>
-              </div>
-              <span className="text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 rounded">
-                Түр засвартай • Тун удахгүй
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                disabled={CARGO_PAYMENT_MAINTENANCE}
-                placeholder="4 оронтой код (жнь: 5824)"
-                value={verifyCodeInput}
-                onChange={(e) => setVerifyCodeInput(e.target.value.replace(/\D/g, ''))}
-                className="border border-emerald-300 rounded-lg px-3 py-2 text-sm bg-white w-52 font-semibold tracking-widest text-center disabled:bg-gray-100 disabled:text-gray-400"
-              />
-              <button
-                type="submit"
-                disabled={verifying || CARGO_PAYMENT_MAINTENANCE}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition disabled:bg-gray-400 disabled:cursor-not-allowed"
-              >
-                {CARGO_PAYMENT_MAINTENANCE
-                  ? 'Түр засвартай'
-                  : verifying
-                  ? 'Шалгаж байна...'
-                  : 'Хүргэсэн гэж баталгаажуулах'}
-              </button>
-            </div>
           </form>
         )}
 
