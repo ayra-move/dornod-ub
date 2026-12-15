@@ -11,6 +11,7 @@ interface Listing {
   direction: string;
   post_type: string;
   travel_date: string;
+  report_count?: number | null;
   seats_or_cargo: string;
   location: string | null;
   price: string;
