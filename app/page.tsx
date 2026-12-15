@@ -299,8 +299,8 @@ const [submitting, setSubmitting] = useState(false);
     }
   };
 
-  const handleDeleteListing = async (item: Listing) => {
-    const trimmedPin = inputPin.trim();
+const handleDeleteListing = async (item: Listing, enteredPin: string) => {
+    const trimmedPin = enteredPin.trim();
     if (trimmedPin === ADMIN_MASTER_PIN || (item.pin_code && trimmedPin === item.pin_code)) {
       const { error } = await supabase.from('listings').delete().eq('id', item.id);
       if (!error) {
@@ -497,7 +497,7 @@ const [submitting, setSubmitting] = useState(false);
     }
   };
 
-  const filteredListings = listings.filter((item) => {
+const filteredListings = listings.filter((item) => {
     const parsed = parseDirection(item.direction);
     const matchOrigin = filterOrigin === 'Бүгд' || parsed.origin === filterOrigin;
     const matchDest = filterDestination === 'Бүгд' || parsed.destination === filterDestination;
@@ -506,7 +506,7 @@ const [submitting, setSubmitting] = useState(false);
       item.post_type === filterType ||
       (filterType === 'Жолооч' && item.post_type.startsWith('Жолооч')) ||
       (filterType === 'Зорчигч' && item.post_type.startsWith('Зорчигч'));
-    return matchOrigin && matchDest && matchType;
+    return matchOrigin && matchDest && matchType && isListingVisible(item);
   });
 
   const getBadgeStyle = (type: string) => {
@@ -945,24 +945,38 @@ return (
 
         {loading ? (
           <div className="text-center py-10 text-gray-500 text-sm">Зарууд ачааллаж байна...</div>
-        ) : filteredListings.length === 0 ? (
+) : filteredListings.length === 0 ? (
           <div className="bg-white rounded-xl p-8 text-center text-gray-500 text-sm border border-gray-200">
             Одоогоор тохирох зар алга байна.
           </div>
         ) : (
-<div className="space-y-4">
+          <div className="space-y-4">
             {filteredListings
-              .filter((item) => (item.report_count ?? 0) < 3)
+              .filter(isListingVisible)
               .map((item) => {
                 const isExpired = todayStr !== '' && item.travel_date < todayStr;
                 const itemBookings = bookings.filter((b) => b.listing_id === item.id);
 
                 return (
-                <div
-                  key={item.id}
-                  className={`bg-white rounded-xl p-4 sm:p-5 shadow-sm border ${
-                    isExpired ? 'border-gray-200 opacity-75' : 'border-gray-200'
-                  }`}
+                  <ListingCard
+                    key={item.id}
+                    item={item}
+                    isExpired={isExpired}
+                    onReported={(id) => {
+                      setListings((prev) =>
+                        prev.map((row) =>
+                          row.id === id
+                            ? { ...row, report_count: (row.report_count ?? 0) + 1 }
+                            : row
+                        )
+                      );
+                    }}
+                    onDelete={(target, enteredPin) => handleDeleteListing(target, enteredPin)}
+                  />
+                );
+              })}
+          </div>
+        )}
                 >
 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2.5">
                     <div className="space-y-1">
