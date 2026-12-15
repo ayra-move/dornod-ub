@@ -1167,3 +1167,75 @@ export default function Home() {
                               )}
                             </div>
                           )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-3 pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBookingListingId(
+                            bookingListingId === item.id ? null : item.id
+                          );
+                          setCreatedCodeBanner(null);
+                        }}
+                        className="text-xs font-semibold text-blue-700 hover:underline"
+                      >
+                        {bookingListingId === item.id ? 'Захиалга хаах' : 'Ачаа захиалах'}
+                      </button>
+                    </div>
+
+                    {deletingId === item.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          maxLength={4}
+                          placeholder="ПИН код"
+                          value={inputPin}
+                          onChange={(e) => setInputPin(e.target.value)}
+                          className="border rounded px-2 py-1 text-xs w-24"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteListing(item)}
+                          className="bg-red-600 text-white text-xs font-semibold px-2.5 py-1 rounded"
+                        >
+                          Устгах
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeletingId(null);
+                            setInputPin('');
+                          }}
+                          className="text-xs text-gray-500 px-1.5 py-1"
+                        >
+                          Болих
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeletingId(item.id);
+                          setInputPin('');
+                        }}
+                        className="text-xs text-gray-400 hover:text-red-600 transition"
+                      >
+                        Зар устгах
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
