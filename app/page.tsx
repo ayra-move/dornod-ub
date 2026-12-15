@@ -5,21 +5,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { POPULAR_ROUTES } from '@/lib/routes';
 
-interface Listing {
-  id: number;
-  created_at: string;
-  direction: string;
-  post_type: string;
-  travel_date: string;
-  report_count?: number | null;
-  seats_or_cargo: string;
-  location: string | null;
-  price: string;
-  phone: string;
-  note: string;
-  pin_code: string | null;
-}
-
+import { isListingVisible, type Listing } from '@/lib/listingFilter';
 interface BookingItem {
   id: number;
   listing_id: number;
