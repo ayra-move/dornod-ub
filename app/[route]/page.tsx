@@ -4,8 +4,6 @@ import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { POPULAR_ROUTES, findRouteBySlug } from '@/lib/routes';
 
-export const revalidate = 60;
-
 interface ListingItem {
   id: number;
   direction: string;
