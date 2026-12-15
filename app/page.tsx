@@ -1057,4 +1057,113 @@ export default function Home() {
                         Захиалга үүслээ • Нийт дүн: {formatMnt(createdCodeBanner.total)}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span>
+                        <span>Хүлээн авах 4 оронтой код:</span>
+                        <strong className="tracking-widest text-sm bg-white px-2 py-0.5 rounded border">
+                          {createdCodeBanner.code}
+                        </strong>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(createdCodeBanner.code)}
+                          className="underline font-semibold"
+                        >
+                          {copiedCode === createdCodeBanner.code ? 'Хуулагдлаа' : 'Хуулах'}
+                        </button>
+                        {createdCodeBanner.receiverPhone && (
+                          <a
+                            href={buildSmsHref(
+                              createdCodeBanner.receiverPhone,
+                              createdCodeBanner.code
+                            )}
+                            className="underline font-semibold text-blue-700"
+                          >
+                            SMS илгээх
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {bookingListingId === item.id && (
+                    <form
+                      onSubmit={(e) => handleCreateCargoBooking(e, item)}
+                      className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-2.5 text-xs"
+                    >
+                      <div className="font-semibold text-gray-800">Ачаа захиалах</div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input
+                          type="tel"
+                          required
+                          placeholder="Таны утас *"
+                          value={customerPhone}
+                          onChange={(e) => setCustomerPhone(e.target.value)}
+                          className="border rounded-lg p-2 bg-white"
+                        />
+                        <input
+                          type="tel"
+                          placeholder="Хүлээн авагчийн утас"
+                          value={receiverPhone}
+                          onChange={(e) => setReceiverPhone(e.target.value)}
+                          className="border rounded-lg p-2 bg-white"
+                        />
+                        <input
+                          type="number"
+                          min={1}
+                          value={bookingQty}
+                          onChange={(e) =>
+                            setBookingQty(Math.max(1, parseInt(e.target.value || '1', 10)))
+                          }
+                          className="border rounded-lg p-2 bg-white"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setBookingListingId(null)}
+                          className="px-3 py-1.5 rounded border bg-white text-gray-600"
+                        >
+                          Болих
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={bookingSubmitting}
+                          className="px-3 py-1.5 rounded bg-blue-700 text-white font-semibold"
+                        >
+                          {bookingSubmitting ? 'Илгээж байна...' : 'Баталгаажуулах'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {itemBookings.length > 0 && (
+                    <div className="mt-3 pt-2.5 border-t border-gray-100 space-y-1.5 text-xs text-gray-600">
+                      {itemBookings.map((b) => (
+                        <div
+                          key={b.id}
+                          className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-2.5 py-1.5 rounded"
+                        >
+                          <span>
+                            Захиалга #{b.id} • {b.quantity} ш • {formatMnt(b.total_amount)} •{' '}
+                            <strong>{b.delivery_status || 'pending'}</strong>
+                          </span>
+                          {!CARGO_PAYMENT_MAINTENANCE && (
+                            <div className="flex gap-1.5">
+                              {b.payment_status !== 'paid' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkPaid(b.id)}
+                                  className="underline text-blue-700"
+                                >
+                                  Төлөгдсөн
+                                </button>
+                              )}
+                              {b.payout_status !== 'payout_done' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkPayoutDone(b.id)}
+                                  className="underline text-emerald-700"
+                                >
+                                  Шилжүүлсэн
+                                </button>
+                              )}
+                            </div>
+                          )}
