@@ -136,12 +136,14 @@ export default function Home() {
   const [phone, setPhone] = useState('');
   const [pinCode, setPinCode] = useState('');
   const [note, setNote] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+const [submitting, setSubmitting] = useState(false);
 
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [inputPin, setInputPin] = useState('');
 
   const [bookingListingId, setBookingListingId] = useState<number | null>(null);
+  const [reportingId, setReportingId] = useState<number | null>(null);
+  const [reportReason, setReportReason] = useState<string>('Хуурамч / Буруу мэдээлэл');
   const [customerPhone, setCustomerPhone] = useState('');
   const [receiverPhone, setReceiverPhone] = useState('');
   const [bookingQty, setBookingQty] = useState(1);
@@ -1026,7 +1028,94 @@ return (
                     )}
                   </div>
 
-<div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-end">
+<div className="mt-3 pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                    {(() => {
+                      let alreadyReported = false;
+                      try {
+                        const saved = JSON.parse(localStorage.getItem('reported_listings_v1') || '[]');
+                        alreadyReported = Array.isArray(saved) && saved.includes(item.id);
+                      } catch {
+                        alreadyReported = false;
+                      }
+
+                      if (alreadyReported || reportingId === item.id) {
+                        if (alreadyReported) {
+                          return (
+                            <span className="text-xs text-amber-700 font-medium">
+                              Мэдэгдэл хүлээн авлаа. Баярлалаа!
+                            </span>
+                          );
+                        }
+
+                        return (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <select
+                              value={reportReason}
+                              onChange={(e) => setReportReason(e.target.value)}
+                              className="border rounded px-2 py-1 text-xs bg-white"
+                            >
+                              <option value="Хуурамч / Буруу мэдээлэл">Хуурамч / Буруу мэдээлэл</option>
+                              <option value="Утас холбогдохгүй / Буруу дугаар">Утас холбогдохгүй / Буруу дугаар</option>
+                              <option value="Зар дууссан / Ачаа гарсан">Зар дууссан / Ачаа гарсан</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const { error } = await supabase.rpc('report_listing', {
+                                  listing_id: item.id,
+                                  reason: reportReason,
+                                });
+                                if (error) {
+                                  alert('Мэдэгдэхэд алдаа гарлаа.');
+                                  return;
+                                }
+                                try {
+                                  const saved = JSON.parse(localStorage.getItem('reported_listings_v1') || '[]');
+                                  const next = Array.from(new Set([...(Array.isArray(saved) ? saved : []), item.id]));
+                                  localStorage.setItem('reported_listings_v1', JSON.stringify(next));
+                                } catch {
+                                  // ignore storage error
+                                }
+                                setReportingId(null);
+                                if (typeof setListings === 'function') {
+                                  setListings((prev: Array<{ id: number; report_count?: number | null }>) =>
+                                    prev.map((row) =>
+                                      row.id === item.id
+                                        ? { ...row, report_count: (row.report_count ?? 0) + 1 }
+                                        : row
+                                    )
+                                  );
+                                }
+                              }}
+                              className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-2.5 py-1 rounded transition"
+                            >
+                              Илгээх
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setReportingId(null)}
+                              className="text-xs text-gray-500 px-1.5 py-1"
+                            >
+                              Болих
+                            </button>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReportingId(item.id);
+                            setReportReason('Хуурамч / Буруу мэдээлэл');
+                          }}
+                          className="text-xs text-gray-400 hover:text-amber-700 transition"
+                        >
+                          Мэдэгдэх
+                        </button>
+                      );
+                    })()}
+
                     {deletingId === item.id ? (
                       <div className="flex items-center gap-1.5">
                         <input
