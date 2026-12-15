@@ -1077,15 +1077,15 @@ return (
                                   // ignore storage error
                                 }
                                 setReportingId(null);
-                                if (typeof setListings === 'function') {
-                                  setListings((prev: Array<{ id: number; report_count?: number | null }>) =>
-                                    prev.map((row) =>
-                                      row.id === item.id
-                                        ? { ...row, report_count: (row.report_count ?? 0) + 1 }
-                                        : row
-                                    )
-                                  );
-                                }
+if (typeof setListings === 'function') {
+  setListings((prev) =>
+    prev.map((row) =>
+      row.id === item.id
+        ? { ...row, report_count: (row.report_count ?? 0) + 1 }
+        : row
+    )
+  );
+}
                               }}
                               className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-2.5 py-1 rounded transition"
                             >
