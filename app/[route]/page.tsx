@@ -22,6 +22,31 @@ type PageProps = {
   params: Promise<{ route: string }>;
 };
 
+function getDateStatus(travelDateStr: string): {
+  isExpired: boolean;
+  isHidden: boolean;
+} {
+  if (!travelDateStr) {
+    return { isExpired: false, isHidden: false };
+  }
+
+  const parsed = new Date(`${travelDateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    return { isExpired: false, isHidden: false };
+  }
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const travelStart = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime();
+
+  const diffDays = Math.floor((todayStart - travelStart) / (1000 * 60 * 60 * 24));
+
+  return {
+    isExpired: diffDays > 0,
+    isHidden: diffDays >= 3,
+  };
+}
+
 export async function generateStaticParams() {
   return POPULAR_ROUTES.map((r) => ({ route: r.slug }));
 }
@@ -57,7 +82,11 @@ async function RouteListings({ routeConfig }: { routeConfig: RouteConfig }) {
     const dir = (item.direction || '').toLowerCase();
     const fromIdx = dir.indexOf(routeConfig.from.toLowerCase());
     const toIdx = dir.indexOf(routeConfig.to.toLowerCase());
-    return fromIdx !== -1 && toIdx !== -1 && fromIdx < toIdx;
+    const matchesRoute = fromIdx !== -1 && toIdx !== -1 && fromIdx < toIdx;
+    if (!matchesRoute) return false;
+
+    const { isHidden } = getDateStatus(item.travel_date);
+    return !isHidden;
   });
 
   return (
@@ -82,47 +111,62 @@ async function RouteListings({ routeConfig }: { routeConfig: RouteConfig }) {
         </div>
       ) : (
         <div className="space-y-3">
-          {listings.map((item) => (
-            <article
-              key={item.id}
-              className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-2"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
-                  {item.post_type}
-                </span>
-                <span className="text-xs text-gray-500">
-                  Хөдлөх огноо: <strong>{item.travel_date}</strong>
-                </span>
-              </div>
+          {listings.map((item) => {
+            const { isExpired } = getDateStatus(item.travel_date);
 
-              <div className="font-bold text-base text-gray-900">
-                {item.direction}
-              </div>
-
-              <div className="text-sm text-gray-700 space-y-1">
-                {item.seats_or_cargo && <div>Багтаамж: {item.seats_or_cargo}</div>}
-                {item.location && <div>Байршил: {item.location}</div>}
-                {item.price && (
-                  <div>
-                    Үнэ: <strong>{item.price}</strong>
+            return (
+              <article
+                key={item.id}
+                className={`border rounded-xl p-4 shadow-sm space-y-2 ${
+                  isExpired
+                    ? 'bg-gray-50/90 border-gray-200 opacity-85'
+                    : 'bg-white border-gray-200'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70">
+                      {item.post_type}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      Хөдлөх: <strong>{item.travel_date}</strong>
+                    </span>
+                    {isExpired && (
+                      <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-gray-200 text-gray-600">
+                        Хугацаа дууссан
+                      </span>
+                    )}
                   </div>
-                )}
-                {item.note && (
-                  <p className="text-xs text-gray-500 pt-1">{item.note}</p>
-                )}
-              </div>
+                </div>
 
-              <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
-                <a
-                  href={`tel:${item.phone}`}
-                  className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-3.5 py-2 rounded-lg transition"
-                >
-                  Залгах: {item.phone}
-                </a>
-              </div>
-            </article>
-          ))}
+                <div className="font-bold text-base text-gray-900">
+                  {item.direction}
+                </div>
+
+                <div className="text-sm text-gray-700 space-y-1">
+                  {item.seats_or_cargo && <div>Багтаамж: {item.seats_or_cargo}</div>}
+                  {item.location && <div>Байршил: {item.location}</div>}
+                  {item.price && (
+                    <div>
+                      Үнэ: <strong>{item.price}</strong>
+                    </div>
+                  )}
+                  {item.note && (
+                    <p className="text-xs text-gray-500 pt-1">{item.note}</p>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
+                  <a
+                    href={`tel:${item.phone}`}
+                    className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-3.5 py-2 rounded-lg transition"
+                  >
+                    Залгах: {item.phone}
+                  </a>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </section>
