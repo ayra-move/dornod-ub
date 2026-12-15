@@ -108,7 +108,7 @@ export default function Home() {
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
   const [feedbackSent, setFeedbackSent] = useState(false);
 
-  // Жолооч хүргэлт баталгаажуулах хэсэг
+  //  хүргэлт баталгаажуулах хэсэг
   const [showVerifyPanel, setShowVerifyPanel] = useState(false);
   const [verifyCodeInput, setVerifyCodeInput] = useState('');
   const [verifying, setVerifying] = useState(false);
@@ -681,11 +681,11 @@ export default function Home() {
                 {[
                   {
                     value: 'Жолооч',
-                    title: 'Унаа/ачаа тээвэрлэнэ (jolooch)',
+                    title: 'Хүн/Ачаа тээвэрлэнэ',
                   },
                   {
                     value: 'Зорчигч',
-                    title: 'Унаа хайж байна/ачаа илгээнэ (zorchigch)',
+                    title: 'Унаа хайж байна/ачаа илгээнэ',
                   },
                 ].map((tab) => (
                   <button
