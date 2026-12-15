@@ -943,9 +943,9 @@ return (
           </div>
         </div>
 
-        {loading ? (
+ {loading ? (
           <div className="text-center py-10 text-gray-500 text-sm">Зарууд ачааллаж байна...</div>
-) : filteredListings.length === 0 ? (
+        ) : filteredListings.length === 0 ? (
           <div className="bg-white rounded-xl p-8 text-center text-gray-500 text-sm border border-gray-200">
             Одоогоор тохирох зар алга байна.
           </div>
@@ -955,7 +955,6 @@ return (
               .filter(isListingVisible)
               .map((item) => {
                 const isExpired = todayStr !== '' && item.travel_date < todayStr;
-                const itemBookings = bookings.filter((b) => b.listing_id === item.id);
 
                 return (
                   <ListingCard
@@ -975,195 +974,6 @@ return (
                   />
                 );
               })}
-          </div>
-        )}
-                >
-<div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2.5">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${getBadgeStyle(
-                            item.post_type
-                          )}`}
-                        >
-                          {item.post_type}
-                        </span>
-                        <span className="text-xs text-gray-500">
-                          Хөдлөх: <strong>{item.travel_date}</strong>
-                        </span>
-                        {isExpired && (
-                          <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
-                            Хугацаа дууссан
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="font-bold text-base sm:text-lg text-gray-900">
-                        {item.direction}
-                      </h3>
-                    </div>
-
-                    <div className="flex items-center justify-between sm:flex-col sm:items-end gap-2 mt-1 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
-                      <div className="text-base sm:text-lg font-bold text-blue-700">
-                        {formatDisplayPrice(item.price)}
-                      </div>
-                      <a
-                        href={`tel:${item.phone}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg border border-blue-200"
-                      >
-                        📞 {item.phone}
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 text-xs sm:text-sm text-gray-700 space-y-1">
-                    <div>
-                      <strong>Суудал / Ачаа:</strong> {item.seats_or_cargo}
-                    </div>
-                    {item.location && (
-                      <div>
-                        <strong>Байршил:</strong> {item.location}
-                      </div>
-                    )}
-                    {item.note && (
-                      <div>
-                        <strong>Тайлбар:</strong> {item.note}
-                      </div>
-                    )}
-                  </div>
-
-<div className="mt-3 pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
-                    {(() => {
-                      let alreadyReported = false;
-                      try {
-                        const saved = JSON.parse(localStorage.getItem('reported_listings_v1') || '[]');
-                        alreadyReported = Array.isArray(saved) && saved.includes(item.id);
-                      } catch {
-                        alreadyReported = false;
-                      }
-
-                      if (alreadyReported || reportingId === item.id) {
-                        if (alreadyReported) {
-                          return (
-                            <span className="text-xs text-amber-700 font-medium">
-                              Мэдэгдэл хүлээн авлаа. Баярлалаа!
-                            </span>
-                          );
-                        }
-
-                        return (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <select
-                              value={reportReason}
-                              onChange={(e) => setReportReason(e.target.value)}
-                              className="border rounded px-2 py-1 text-xs bg-white"
-                            >
-                              <option value="Хуурамч / Буруу мэдээлэл">Хуурамч / Буруу мэдээлэл</option>
-                              <option value="Утас холбогдохгүй / Буруу дугаар">Утас холбогдохгүй / Буруу дугаар</option>
-                              <option value="Зар дууссан / Ачаа гарсан">Зар дууссан / Ачаа гарсан</option>
-                            </select>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const { error } = await supabase.rpc('report_listing', {
-                                  listing_id: item.id,
-                                  reason: reportReason,
-                                });
-                                if (error) {
-                                  alert('Мэдэгдэхэд алдаа гарлаа.');
-                                  return;
-                                }
-                                try {
-                                  const saved = JSON.parse(localStorage.getItem('reported_listings_v1') || '[]');
-                                  const next = Array.from(new Set([...(Array.isArray(saved) ? saved : []), item.id]));
-                                  localStorage.setItem('reported_listings_v1', JSON.stringify(next));
-                                } catch {
-                                  // ignore storage error
-                                }
-                                setReportingId(null);
-if (typeof setListings === 'function') {
-  setListings((prev) =>
-    prev.map((row) =>
-      row.id === item.id
-        ? { ...row, report_count: (row.report_count ?? 0) + 1 }
-        : row
-    )
-  );
-}
-                              }}
-                              className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-2.5 py-1 rounded transition"
-                            >
-                              Илгээх
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setReportingId(null)}
-                              className="text-xs text-gray-500 px-1.5 py-1"
-                            >
-                              Болих
-                            </button>
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReportingId(item.id);
-                            setReportReason('Хуурамч / Буруу мэдээлэл');
-                          }}
-                          className="text-xs text-gray-400 hover:text-amber-700 transition"
-                        >
-                          Мэдэгдэх
-                        </button>
-                      );
-                    })()}
-
-                    {deletingId === item.id ? (
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="password"
-                          inputMode="numeric"
-                          maxLength={4}
-                          placeholder="ПИН код"
-                          value={inputPin}
-                          onChange={(e) => setInputPin(e.target.value)}
-                          className="border rounded px-2 py-1 text-xs w-24"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteListing(item)}
-                          className="bg-red-600 text-white text-xs font-semibold px-2.5 py-1 rounded"
-                        >
-                          Устгах
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeletingId(null);
-                            setInputPin('');
-                          }}
-                          className="text-xs text-gray-500 px-1.5 py-1"
-                        >
-                          Болих
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeletingId(item.id);
-                          setInputPin('');
-                        }}
-                        className="text-xs text-gray-400 hover:text-red-600 transition"
-                      >
-                        Зар устгах
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
           </div>
         )}
       </div>
