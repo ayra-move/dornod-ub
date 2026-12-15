@@ -528,7 +528,7 @@ export default function Home() {
 
   const involvesUB = origin === 'Улаанбаатар' || destination === 'Улаанбаатар';
 
-  return (
+return (
     <main className="min-h-screen bg-gray-50 text-gray-900 pb-12">
       <header className="bg-blue-700 text-white py-5 px-4 shadow-md">
         <div className="max-w-3xl mx-auto flex flex-wrap justify-between items-center gap-3">
@@ -560,6 +560,23 @@ export default function Home() {
         </div>
       </header>
 
+      <div className="max-w-3xl mx-auto px-4 pt-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-gray-500">
+            Түгээмэл чиглэл:
+          </span>
+          {POPULAR_ROUTES.map((route) => (
+            <Link
+              key={route.slug}
+              href={`/${route.slug}`}
+              className="text-xs bg-white border border-gray-200 hover:border-blue-500 hover:text-blue-700 text-gray-700 px-3 py-1.5 rounded-full transition"
+            >
+              {route.from} → {route.to}
+            </Link>
+          ))}
+        </div>
+      </div>
+
       <div className="max-w-3xl mx-auto px-4 mt-6">
         {showFeedback && (
           <form
@@ -590,7 +607,6 @@ export default function Home() {
                     className="w-full border rounded-lg p-2.5 text-sm"
                   />
                 </div>
-
                 <div>
                   <label className="block text-xs font-medium mb-1">
                     Утасны дугаар (заавал биш)
