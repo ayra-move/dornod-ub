@@ -964,12 +964,14 @@ return (
             Одоогоор тохирох зар алга байна.
           </div>
         ) : (
-          <div className="space-y-4">
-            {filteredListings.map((item) => {
-              const isExpired = todayStr !== '' && item.travel_date < todayStr;
-              const itemBookings = bookings.filter((b) => b.listing_id === item.id);
+<div className="space-y-4">
+            {filteredListings
+              .filter((item) => (item.report_count ?? 0) < 3)
+              .map((item) => {
+                const isExpired = todayStr !== '' && item.travel_date < todayStr;
+                const itemBookings = bookings.filter((b) => b.listing_id === item.id);
 
-              return (
+                return (
                 <div
                   key={item.id}
                   className={`bg-white rounded-xl p-4 sm:p-5 shadow-sm border ${
