@@ -115,9 +115,9 @@ export default function ListingCard({
             <span className="font-semibold text-gray-900">Байршил:</span> {item.location}
           </div>
         )}
-        {item.description && (
+        {item.note && (
           <div>
-            <span className="font-semibold text-gray-900">Тайлбар:</span> {item.description}
+            <span className="font-semibold text-gray-900">Тайлбар:</span> {item.note}
           </div>
         )}
       </div>
