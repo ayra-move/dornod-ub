@@ -88,9 +88,9 @@ export default function ListingCard({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {item.price != null && (
+{item.price != null && item.price !== '' && (
             <span className="text-sm font-bold text-gray-900">
-              {Number(item.price).toLocaleString()}₮
+              {Number(String(item.price).replace(/[^\d.-]/g, '')).toLocaleString()}₮
             </span>
           )}
           {item.phone && (
