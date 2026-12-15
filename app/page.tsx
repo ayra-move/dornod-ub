@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { POPULAR_ROUTES } from '@/lib/routes';
-
+import ListingCard from '@/components/ListingCard';
 import { isListingVisible, type Listing } from '@/lib/listingFilter';
 interface BookingItem {
   id: number;
@@ -323,7 +323,7 @@ const handleDeleteListing = async (item: Listing, enteredPin: string) => {
       return;
     }
 
-    const unitAmount = extractNumericPrice(item.price);
+const unitAmount = extractNumericPrice(String(item.price ?? ''));
     if (unitAmount <= 0) {
       alert('Энэ зарын үнэ тоон дүнгээр тодорхойгүй байна.');
       return;
