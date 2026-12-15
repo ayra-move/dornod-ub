@@ -115,7 +115,7 @@ export default function Home() {
 
   const [origin, setOrigin] = useState('Дорнод — Чойбалсан');
   const [destination, setDestination] = useState('Улаанбаатар');
-  const [postType, setPostType] = useState('Жолооч');
+  const [postType, setPostType] = useState<string>('');
   const [travelDate, setTravelDate] = useState('');
   const [seatCount, setSeatCount] = useState('3 суудалтай');
   const [cargoOption, setCargoOption] = useState('Ачаа авна (жижиг/дунд)');
@@ -203,6 +203,14 @@ export default function Home() {
     };
   };
 
+  const handleToggleForm = () => {
+    const nextOpen = !showForm;
+    setShowForm(nextOpen);
+    if (nextOpen) {
+      setPostType('');
+    }
+  };
+
   const handleTypeChange = (newType: string) => {
     setPostType(newType);
     if (newType === 'Жолооч') {
@@ -236,6 +244,10 @@ export default function Home() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!postType) {
+      alert('Эхлээд зарын төрлөө сонгоно уу.');
+      return;
+    }
     if (origin === destination) {
       alert('Хаанаас болон Хаашаа чиглэл өөр байх ёстой.');
       return;
@@ -276,6 +288,7 @@ export default function Home() {
     setSubmitting(false);
     if (!error) {
       setShowForm(false);
+      setPostType('');
       setPrice('');
       setPhone('');
       setPinCode('');
@@ -535,7 +548,7 @@ export default function Home() {
             </button>
             <button
               type="button"
-              onClick={() => setShowForm(!showForm)}
+              onClick={handleToggleForm}
               className="bg-amber-400 hover:bg-amber-500 text-gray-900 font-semibold px-4 py-2 rounded-lg text-xs sm:text-sm transition"
             >
               {showForm ? 'Хаах' : '+ Зар нэмэх'}
@@ -668,11 +681,11 @@ export default function Home() {
                 {[
                   {
                     value: 'Жолооч',
-                    title: 'Унаа / ачаа тээвэрлэнэ (Жолооч)',
+                    title: 'Унаа/ачаа тээвэрлэнэ (jolooch)',
                   },
                   {
                     value: 'Зорчигч',
-                    title: 'Унаа хайх / ачаа илгээх (Зорчигч)',
+                    title: 'Унаа хайж байна/ачаа илгээнэ (zorchigch)',
                   },
                 ].map((tab) => (
                   <button
@@ -691,219 +704,231 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">Хаанаас *</label>
-                <select
-                  value={origin}
-                  onChange={(e) => handleOriginChange(e.target.value)}
-                  className="w-full border rounded-lg p-2.5 bg-white"
-                >
-                  {REGIONS.map((region) => (
-                    <option key={region} value={region}>
-                      {region}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">Хаашаа *</label>
-                <select
-                  value={destination}
-                  onChange={(e) => handleDestinationChange(e.target.value)}
-                  className="w-full border rounded-lg p-2.5 bg-white"
-                >
-                  {REGIONS.map((region) => (
-                    <option key={region} value={region}>
-                      {region}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">Хөдлөх огноо *</label>
-                <input
-                  type="date"
-                  required
-                  value={travelDate}
-                  onChange={(e) => setTravelDate(e.target.value)}
-                  className="w-full border rounded-lg p-2.5"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  {postType === 'Жолооч' ? 'Сул суудлын тоо' : 'Зорчигч / Илгээмжийн төрөл'}
-                </label>
-                <select
-                  value={seatCount}
-                  onChange={(e) => setSeatCount(e.target.value)}
-                  className="w-full border rounded-lg p-2.5 bg-white"
-                >
-                  {postType === 'Жолооч' ? (
-                    <>
-                      <option value="1 суудалтай">1 суудалтай</option>
-                      <option value="2 суудалтай">2 суудалтай</option>
-                      <option value="3 суудалтай">3 суудалтай</option>
-                      <option value="4 суудалтай">4 суудалтай</option>
-                      <option value="Суудал дүүрсэн (зөвхөн ачаа)">
-                        Суудал дүүрсэн (зөвхөн ачаа)
-                      </option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="1 хүн явна">1 хүн явна</option>
-                      <option value="2 хүн явна">2 хүн явна</option>
-                      <option value="3 хүн явна">3 хүн явна</option>
-                      <option value="4+ хүн явна">4+ хүн явна</option>
-                      <option value="Зөвхөн ачаа илгээнэ">
-                        Зөвхөн ачаа илгээнэ (хүн явахгүй)
-                      </option>
-                    </>
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  {postType === 'Жолооч' ? 'Ачааны боломж' : 'Ачааны хэмжээ'}
-                </label>
-                <select
-                  value={cargoOption}
-                  onChange={(e) => setCargoOption(e.target.value)}
-                  className="w-full border rounded-lg p-2.5 bg-white"
-                >
-                  {postType === 'Жолооч' ? (
-                    <>
-                      <option value="Ачаа авна (жижиг/дунд)">Ачаа авна (жижиг/дунд)</option>
-                      <option value="Их хэмжээний ачаа авна">Их хэмжээний ачаа авна</option>
-                      <option value="Зөвхөн гар тээштэй хүн авна">
-                        Зөвхөн гар тээштэй хүн авна
-                      </option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="Гар тээштэй">Гар тээштэй</option>
-                      <option value="Бичиг баримт / Жижиг илгээмж">
-                        Бичиг баримт / Жижиг илгээмж
-                      </option>
-                      <option value="1-2 цүнх / хайрцаг ачаа">
-                        1-2 цүнх / хайрцаг ачаа
-                      </option>
-                      <option value="3+ хайрцаг / Том оврын ачаа">
-                        3+ хайрцаг / Том оврын ачаа
-                      </option>
-                    </>
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <div className="flex justify-between items-center mb-1">
-                  <label className="block text-sm font-medium">
-                    {involvesUB ? 'УБ дахь байршил' : 'Уулзах / авах байршил'}
-                  </label>
-                  {involvesUB && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLocationMode(locationMode === 'ub' ? 'custom' : 'ub')
-                      }
-                      className="text-xs text-blue-700 underline"
+            {postType && (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Хаанаас *</label>
+                    <select
+                      value={origin}
+                      onChange={(e) => handleOriginChange(e.target.value)}
+                      className="w-full border rounded-lg p-2.5 bg-white"
                     >
-                      {locationMode === 'ub' ? 'Өөр байршил бичих' : 'УБ бүсээс сонгох'}
-                    </button>
-                  )}
+                      {REGIONS.map((region) => (
+                        <option key={region} value={region}>
+                          {region}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Хаашаа *</label>
+                    <select
+                      value={destination}
+                      onChange={(e) => handleDestinationChange(e.target.value)}
+                      className="w-full border rounded-lg p-2.5 bg-white"
+                    >
+                      {REGIONS.map((region) => (
+                        <option key={region} value={region}>
+                          {region}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Хөдлөх огноо *</label>
+                    <input
+                      type="date"
+                      required
+                      value={travelDate}
+                      onChange={(e) => setTravelDate(e.target.value)}
+                      className="w-full border rounded-lg p-2.5"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-1">
+                      {postType === 'Жолооч'
+                        ? 'Сул суудлын тоо'
+                        : 'Зорчигч / Илгээмжийн төрөл'}
+                    </label>
+                    <select
+                      value={seatCount}
+                      onChange={(e) => setSeatCount(e.target.value)}
+                      className="w-full border rounded-lg p-2.5 bg-white"
+                    >
+                      {postType === 'Жолооч' ? (
+                        <>
+                          <option value="1 суудалтай">1 суудалтай</option>
+                          <option value="2 суудалтай">2 суудалтай</option>
+                          <option value="3 суудалтай">3 суудалтай</option>
+                          <option value="4 суудалтай">4 суудалтай</option>
+                          <option value="Суудал дүүрсэн (зөвхөн ачаа)">
+                            Суудал дүүрсэн (зөвхөн ачаа)
+                          </option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="1 хүн явна">1 хүн явна</option>
+                          <option value="2 хүн явна">2 хүн явна</option>
+                          <option value="3 хүн явна">3 хүн явна</option>
+                          <option value="4+ хүн явна">4+ хүн явна</option>
+                          <option value="Зөвхөн ачаа илгээнэ">
+                            Зөвхөн ачаа илгээнэ (хүн явахгүй)
+                          </option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-1">
+                      {postType === 'Жолооч' ? 'Ачааны боломж' : 'Ачааны хэмжээ'}
+                    </label>
+                    <select
+                      value={cargoOption}
+                      onChange={(e) => setCargoOption(e.target.value)}
+                      className="w-full border rounded-lg p-2.5 bg-white"
+                    >
+                      {postType === 'Жолооч' ? (
+                        <>
+                          <option value="Ачаа авна (жижиг/дунд)">
+                            Ачаа авна (жижиг/дунд)
+                          </option>
+                          <option value="Их хэмжээний ачаа авна">
+                            Их хэмжээний ачаа авна
+                          </option>
+                          <option value="Зөвхөн гар тээштэй хүн авна">
+                            Зөвхөн гар тээштэй хүн авна
+                          </option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="Гар тээштэй">Гар тээштэй</option>
+                          <option value="Бичиг баримт / Жижиг илгээмж">
+                            Бичиг баримт / Жижиг илгээмж
+                          </option>
+                          <option value="1-2 цүнх / хайрцаг ачаа">
+                            1-2 цүнх / хайрцаг ачаа
+                          </option>
+                          <option value="3+ хайрцаг / Том оврын ачаа">
+                            3+ хайрцаг / Том оврын ачаа
+                          </option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="block text-sm font-medium">
+                        {involvesUB ? 'УБ дахь байршил' : 'Уулзах / авах байршил'}
+                      </label>
+                      {involvesUB && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLocationMode(locationMode === 'ub' ? 'custom' : 'ub')
+                          }
+                          className="text-xs text-blue-700 underline"
+                        >
+                          {locationMode === 'ub'
+                            ? 'Өөр байршил бичих'
+                            : 'УБ бүсээс сонгох'}
+                        </button>
+                      )}
+                    </div>
+
+                    {involvesUB && locationMode === 'ub' ? (
+                      <select
+                        value={ubArea}
+                        onChange={(e) => setUbArea(e.target.value)}
+                        className="w-full border rounded-lg p-2.5 bg-white"
+                      >
+                        {UB_AREAS.map((area) => (
+                          <option key={area} value={area}>
+                            {area}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        placeholder="Жишээ: Чойбалсан төв / Сүхбаатар сум"
+                        value={customLocation}
+                        onChange={(e) => setCustomLocation(e.target.value)}
+                        className="w-full border rounded-lg p-2.5"
+                      />
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Утасны дугаар *</label>
+                    <input
+                      type="tel"
+                      required
+                      placeholder="Жишээ: 8811XXXX"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className="w-full border rounded-lg p-2.5"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-1">
+                      Устгах 4 оронтой код *
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={4}
+                      required
+                      placeholder="Жишээ: 1234 (Суудал дүүрвэл устгах код)"
+                      value={pinCode}
+                      onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
+                      className="w-full border rounded-lg p-2.5"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-medium mb-1">
+                      {postType === 'Жолооч'
+                        ? 'Үнэ (Заавал оруулна) *'
+                        : 'Санал болгох үнэ (Заавал оруулна) *'}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Жишээ: 50000"
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      className="w-full border rounded-lg p-2.5"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-medium mb-1">Нэмэлт тайлбар</label>
+                    <input
+                      type="text"
+                      placeholder="Жишээ: Өглөө 07:00 цагт хөдөлнө, Prius 30"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      className="w-full border rounded-lg p-2.5"
+                    />
+                  </div>
                 </div>
 
-                {involvesUB && locationMode === 'ub' ? (
-                  <select
-                    value={ubArea}
-                    onChange={(e) => setUbArea(e.target.value)}
-                    className="w-full border rounded-lg p-2.5 bg-white"
-                  >
-                    {UB_AREAS.map((area) => (
-                      <option key={area} value={area}>
-                        {area}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    placeholder="Жишээ: Чойбалсан төв / Сүхбаатар сум"
-                    value={customLocation}
-                    onChange={(e) => setCustomLocation(e.target.value)}
-                    className="w-full border rounded-lg p-2.5"
-                  />
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">Утасны дугаар *</label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="Жишээ: 8811XXXX"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full border rounded-lg p-2.5"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Устгах 4 оронтой код *
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={4}
-                  required
-                  placeholder="Жишээ: 1234 (Суудал дүүрвэл устгах код)"
-                  value={pinCode}
-                  onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
-                  className="w-full border rounded-lg p-2.5"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-medium mb-1">
-                  {postType === 'Жолооч'
-                    ? 'Үнэ (Заавал оруулна) *'
-                    : 'Санал болгох үнэ (Заавал оруулна) *'}
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Жишээ: 50000"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  className="w-full border rounded-lg p-2.5"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-medium mb-1">Нэмэлт тайлбар</label>
-                <input
-                  type="text"
-                  placeholder="Жишээ: Өглөө 07:00 цагт хөдөлнө, Prius 30"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  className="w-full border rounded-lg p-2.5"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition"
-            >
-              {submitting ? 'Нийтэлж байна...' : 'Зар нийтлэх'}
-            </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-lg transition"
+                >
+                  {submitting ? 'Нийтэлж байна...' : 'Зар нийтлэх'}
+                </button>
+              </>
+            )}
           </form>
         )}
 
@@ -1032,185 +1057,4 @@ export default function Home() {
                         Захиалга үүслээ • Нийт дүн: {formatMnt(createdCodeBanner.total)}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span>Хүлээн авах 4 оронтой код:</span>
-                        <strong className="tracking-widest text-sm bg-white px-2 py-0.5 rounded border">
-                          {createdCodeBanner.code}
-                        </strong>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyCode(createdCodeBanner.code)}
-                          className="underline font-semibold"
-                        >
-                          {copiedCode === createdCodeBanner.code ? 'Хуулагдлаа' : 'Хуулах'}
-                        </button>
-                        {createdCodeBanner.receiverPhone && (
-                          <a
-                            href={buildSmsHref(
-                              createdCodeBanner.receiverPhone,
-                              createdCodeBanner.code
-                            )}
-                            className="underline font-semibold text-blue-700"
-                          >
-                            SMS илгээх
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {bookingListingId === item.id && (
-                    <form
-                      onSubmit={(e) => handleCreateCargoBooking(e, item)}
-                      className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-2.5 text-xs"
-                    >
-                      <div className="font-semibold text-gray-800">Ачаа захиалах</div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <input
-                          type="tel"
-                          required
-                          placeholder="Таны утас *"
-                          value={customerPhone}
-                          onChange={(e) => setCustomerPhone(e.target.value)}
-                          className="border rounded-lg p-2 bg-white"
-                        />
-                        <input
-                          type="tel"
-                          placeholder="Хүлээн авагчийн утас"
-                          value={receiverPhone}
-                          onChange={(e) => setReceiverPhone(e.target.value)}
-                          className="border rounded-lg p-2 bg-white"
-                        />
-                        <input
-                          type="number"
-                          min={1}
-                          value={bookingQty}
-                          onChange={(e) =>
-                            setBookingQty(Math.max(1, parseInt(e.target.value || '1', 10)))
-                          }
-                          className="border rounded-lg p-2 bg-white"
-                        />
-                      </div>
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setBookingListingId(null)}
-                          className="px-3 py-1.5 rounded border bg-white text-gray-600"
-                        >
-                          Болих
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={bookingSubmitting}
-                          className="px-3 py-1.5 rounded bg-blue-700 text-white font-semibold"
-                        >
-                          {bookingSubmitting ? 'Илгээж байна...' : 'Баталгаажуулах'}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-
-                  {itemBookings.length > 0 && (
-                    <div className="mt-3 pt-2.5 border-t border-gray-100 space-y-1.5 text-xs text-gray-600">
-                      {itemBookings.map((b) => (
-                        <div
-                          key={b.id}
-                          className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-2.5 py-1.5 rounded"
-                        >
-                          <span>
-                            Захиалга #{b.id} • {b.quantity} ш • {formatMnt(b.total_amount)} •{' '}
-                            <strong>{b.delivery_status || 'pending'}</strong>
-                          </span>
-                          {!CARGO_PAYMENT_MAINTENANCE && (
-                            <div className="flex gap-1.5">
-                              {b.payment_status !== 'paid' && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleMarkPaid(b.id)}
-                                  className="underline text-blue-700"
-                                >
-                                  Төлөгдсөн
-                                </button>
-                              )}
-                              {b.payout_status !== 'payout_done' && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleMarkPayoutDone(b.id)}
-                                  className="underline text-emerald-700"
-                                >
-                                  Шилжүүлсэн
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="mt-3 pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBookingListingId(
-                            bookingListingId === item.id ? null : item.id
-                          );
-                          setCreatedCodeBanner(null);
-                        }}
-                        className="text-xs font-semibold text-blue-700 hover:underline"
-                      >
-                        {bookingListingId === item.id ? 'Захиалга хаах' : 'Ачаа захиалах'}
-                      </button>
-                    </div>
-
-                    {deletingId === item.id ? (
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="password"
-                          inputMode="numeric"
-                          maxLength={4}
-                          placeholder="ПИН код"
-                          value={inputPin}
-                          onChange={(e) => setInputPin(e.target.value)}
-                          className="border rounded px-2 py-1 text-xs w-24"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteListing(item)}
-                          className="bg-red-600 text-white text-xs font-semibold px-2.5 py-1 rounded"
-                        >
-                          Устгах
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeletingId(null);
-                            setInputPin('');
-                          }}
-                          className="text-xs text-gray-500 px-1.5 py-1"
-                        >
-                          Болих
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeletingId(item.id);
-                          setInputPin('');
-                        }}
-                        className="text-xs text-gray-400 hover:text-red-600 transition"
-                      >
-                        Зар устгах
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </main>
-  );
-}
+                        <span>
