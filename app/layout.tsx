@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "nutag-ub | Алтан Тэрэм — Унаа, ачаа холбох самбар",
+  title: "nutag-ub | Унаа, ачаа холбох самбар",
   description: "Бүртгэл шаардахгүй, жолооч, зорчигч, ачааг шууд холбох платформ.",
 };
 
