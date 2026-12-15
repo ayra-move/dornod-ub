@@ -80,6 +80,14 @@ function formatMnt(amount: number): string {
   return `${amount.toLocaleString('en-US')}₮`;
 }
 
+function formatDisplayPrice(rawPrice: string): string {
+  const digitsOnly = rawPrice.replace(/[^\d]/g, '');
+  if (!digitsOnly) return rawPrice;
+  const num = parseInt(digitsOnly, 10);
+  if (Number.isNaN(num)) return rawPrice;
+  return `${num.toLocaleString('en-US')}₮`;
+}
+
 function generateDeliveryCode(): string {
   return Math.floor(1000 + Math.random() * 9000).toString();
 }
@@ -766,7 +774,7 @@ export default function Home() {
                           <option value="3 суудалтай">3 суудалтай</option>
                           <option value="4 суудалтай">4 суудалтай</option>
                           <option value="Суудал дүүрсэн (зөвхөн ачаа)">
-                            Суудал дүүрсэн (зөвхөн ачаа)
+                            Суудал дүүрсэн (зөвхөн ачаа авна)
                           </option>
                         </>
                       ) : (
@@ -998,7 +1006,7 @@ export default function Home() {
                     isExpired ? 'border-gray-200 opacity-75' : 'border-gray-200'
                   }`}
                 >
-                  <div className="flex flex-wrap justify-between items-start gap-2">
+<div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2.5">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
@@ -1022,13 +1030,13 @@ export default function Home() {
                       </h3>
                     </div>
 
-                    <div className="text-right">
+                    <div className="flex items-center justify-between sm:flex-col sm:items-end gap-2 mt-1 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
                       <div className="text-base sm:text-lg font-bold text-blue-700">
-                        {item.price}
+                        {formatDisplayPrice(item.price)}
                       </div>
                       <a
                         href={`tel:${item.phone}`}
-                        className="inline-block mt-1 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1 rounded-lg border border-blue-200"
+                        className="inline-flex items-center gap-1 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg border border-blue-200"
                       >
                         📞 {item.phone}
                       </a>
