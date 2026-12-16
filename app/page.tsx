@@ -135,13 +135,24 @@ const [submitting, setSubmitting] = useState(false);
   const [receiverPhone, setReceiverPhone] = useState('');
   const [bookingQty, setBookingQty] = useState(1);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [createdCodeBanner, setCreatedCodeBanner] = useState<{
     listingId: number;
     code: string;
     total: number;
     receiverPhone: string;
   } | null>(null);
+  const [justCreatedListing, setJustCreatedListing] = useState<{
+    id: number;
+    phone: string;
+    direction: string;
+    is_phone_verified: boolean;
+  } | null>(null);
+
+  function normalizeMnPhone(raw: string): string {
+    const digits = String(raw || '').replace(/\D/g, '');
+    return digits.startsWith('976') && digits.length === 11 ? digits.slice(3) : digits;
+  }
 
   const fetchBookings = async () => {
     const { data, error } = await supabase
