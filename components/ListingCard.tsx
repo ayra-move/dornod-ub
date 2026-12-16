@@ -61,6 +61,15 @@ export default function ListingCard({
     onReported?.(item.id);
   };
 
+  const isDriver = item.post_type === 'Жолооч';
+  const isPassenger = item.post_type === 'Зорчигч';
+
+  const badgeStyle = isDriver
+    ? 'bg-blue-50 text-blue-800 border border-blue-200'
+    : isPassenger
+      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+      : 'bg-amber-50 text-amber-800 border border-amber-200';
+
   return (
     <div
       className={`bg-white rounded-xl p-4 sm:p-5 shadow-sm border ${
@@ -71,7 +80,7 @@ export default function ListingCard({
         <div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
             {item.post_type && (
-              <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-medium">
+              <span className={`px-2.5 py-0.5 rounded-full font-medium ${badgeStyle}`}>
                 {item.post_type}
               </span>
             )}
@@ -88,7 +97,7 @@ export default function ListingCard({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-{item.price != null && item.price !== '' && (
+          {item.price != null && item.price !== '' && (
             <span className="text-sm font-bold text-gray-900">
               {Number(String(item.price).replace(/[^\d.-]/g, '')).toLocaleString()}₮
             </span>
@@ -96,9 +105,22 @@ export default function ListingCard({
           {item.phone && (
             <a
               href={`tel:${item.phone}`}
-              className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 transition"
             >
-              {item.phone}
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-3.5 h-3.5 shrink-0"
+                aria-hidden="true"
+              >
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
+              <span>{item.phone}</span>
             </a>
           )}
         </div>
