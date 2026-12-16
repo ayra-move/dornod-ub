@@ -279,24 +279,40 @@ const [copiedCode, setCopiedCode] = useState<string | null>(null);
         ? ubArea
         : customLocation.trim() || null;
 
-    const formattedDirection = `${origin} -> ${destination}`;
+const formattedDirection = `${origin} -> ${destination}`;
+    const cleanPhone = normalizeMnPhone(phone);
 
-    const { error } = await supabase.from('listings').insert([
-      {
-        direction: formattedDirection,
-        post_type: postType,
-        travel_date: travelDate,
-        seats_or_cargo: combinedDetails,
-        location: finalLocation,
-        price: price.trim(),
-        phone,
-        pin_code: pinCode.trim(),
-        note,
-      },
-    ]);
+    const { data: verified } = await supabase
+      .from('verified_phones')
+      .select('telegram_chat_id')
+      .eq('phone', cleanPhone)
+      .maybeSingle();
+
+    const isPhoneVerified = Boolean(verified);
+    const posterChatId = verified?.telegram_chat_id ?? null;
+
+    const { data: createdRow, error } = await supabase
+      .from('listings')
+      .insert([
+        {
+          direction: formattedDirection,
+          post_type: postType,
+          travel_date: travelDate,
+          seats_or_cargo: combinedDetails,
+          location: finalLocation,
+          price: price.trim(),
+          phone: cleanPhone,
+          pin_code: pinCode.trim(),
+          note,
+          is_phone_verified: isPhoneVerified,
+          poster_telegram_chat_id: posterChatId,
+        },
+      ])
+      .select('id, phone, direction, is_phone_verified')
+      .single();
 
     setSubmitting(false);
-    if (!error) {
+    if (!error && createdRow) {
       setShowForm(false);
       setPostType('');
       setPrice('');
@@ -304,9 +320,10 @@ const [copiedCode, setCopiedCode] = useState<string | null>(null);
       setPinCode('');
       setNote('');
       setCustomLocation('');
+      setJustCreatedListing(createdRow);
       fetchListings();
     } else {
-      alert('Алдаа гарлаа: ' + error.message);
+      alert('Алдаа гарлаа: ' + (error?.message || 'Тодорхойгүй алдаа'));
     }
   };
 
