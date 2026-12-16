@@ -1012,12 +1012,12 @@ return (
                 ✓ Зар амжилттай нийтлэгдлээ
               </div>
               <h3 className="mt-2 text-lg font-bold text-slate-900">
-                Утасны дугаараа Telegram-аар баталгаажуулах уу? (0₮)
+                Утасны дугаараа Telegram-аар баталгаажуулах уу?
               </h3>
               <p className="mt-2 text-sm text-slate-600">
                 Баталгаажуулснаар таны заран дээр{' '}
                 <span className="font-semibold text-emerald-700">«✓ Утас баталгаажсан»</span>{' '}
-                тэмдэг гарч, зорчигчид илүү итгэхээс гадна зарын хугацаа дуусахад Telegram-аар сануулга ирнэ.
+                тэмдэг гарч, зартай холбоотой мэдэгдэл Telegram-аар хүлээн авах боломжтой.
               </p>
 
               <div className="mt-5 flex flex-col gap-2.5">
