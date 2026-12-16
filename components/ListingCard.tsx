@@ -105,7 +105,7 @@ export default function ListingCard({
 {item.phone && (
             <a
               href={`tel:${item.phone}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
