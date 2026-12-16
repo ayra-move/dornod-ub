@@ -43,9 +43,20 @@ export async function POST(req: NextRequest) {
     const text: string = message.text?.trim() || '';
     const contact = message.contact;
 
+    if (!chatId) {
+      return NextResponse.json({ ok: true });
+    }
+
     if (text.startsWith('/start')) {
       const payload = text.replace('/start', '').trim();
       const listingId = payload.startsWith('verify_') ? payload.replace('verify_', '').trim() : '';
+
+      if (listingId && !Number.isNaN(Number(listingId))) {
+        await supabaseAdmin
+          .from('listings')
+          .update({ poster_telegram_chat_id: String(chatId) })
+          .eq('id', Number(listingId));
+      }
 
       await sendTelegramMessage(
         chatId,
@@ -65,13 +76,6 @@ export async function POST(req: NextRequest) {
           one_time_keyboard: true,
         }
       );
-
-      if (listingId) {
-        await supabaseAdmin
-          .from('listings')
-          .update({ poster_telegram_chat_id: String(chatId) })
-          .eq('id', Number(listingId));
-      }
 
       return NextResponse.json({ ok: true });
     }
@@ -95,20 +99,37 @@ export async function POST(req: NextRequest) {
         console.error('verified_phones upsert error:', verifyErr);
       }
 
-      await supabaseAdmin
+      const { data: recentListings, error: fetchListingsErr } = await supabaseAdmin
         .from('listings')
-        .update({
-          is_phone_verified: true,
-          poster_telegram_chat_id: chatIdStr,
-        })
-        .eq('phone', cleanPhone);
+        .select('id, phone, poster_telegram_chat_id')
+        .order('id', { ascending: false })
+        .limit(100);
 
-      await supabaseAdmin
-        .from('listings')
-        .update({
-          is_phone_verified: true,
-        })
-        .eq('poster_telegram_chat_id', chatIdStr);
+      if (fetchListingsErr) {
+        console.error('listings select error:', fetchListingsErr);
+      }
+
+      const matchedIds = (recentListings || [])
+        .filter(
+          (row) =>
+            normalizeMnPhone(row.phone || '') === cleanPhone ||
+            String(row.poster_telegram_chat_id || '') === chatIdStr
+        )
+        .map((row) => row.id);
+
+      if (matchedIds.length > 0) {
+        const { error: updateListingsErr } = await supabaseAdmin
+          .from('listings')
+          .update({
+            is_phone_verified: true,
+            poster_telegram_chat_id: chatIdStr,
+          })
+          .in('id', matchedIds);
+
+        if (updateListingsErr) {
+          console.error('listings update error:', updateListingsErr);
+        }
+      }
 
       await sendTelegramMessage(
         chatId,
