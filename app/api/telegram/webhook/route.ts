@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
-
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN!;
+function getSupabaseAdmin() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) {
+    throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+  }
+  return createClient(url, key);
+}
 
 function normalizeMnPhone(raw: string): string {
   const digits = String(raw || '').replace(/\D/g, '');
@@ -14,7 +16,9 @@ function normalizeMnPhone(raw: string): string {
 }
 
 async function sendTelegramMessage(chatId: number | string, text: string, replyMarkup?: object) {
-  await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+  const botToken = process.env.TELEGRAM_BOT_TOKEN;
+  if (!botToken) return;
+  await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -27,6 +31,7 @@ async function sendTelegramMessage(chatId: number | string, text: string, replyM
 
 export async function POST(req: NextRequest) {
   try {
+    const supabaseAdmin = getSupabaseAdmin();
     const update = await req.json();
     const message = update?.message;
 
@@ -38,7 +43,6 @@ export async function POST(req: NextRequest) {
     const text: string = message.text?.trim() || '';
     const contact = message.contact;
 
-    // 1. Хэрэглэгч /start verify_<listingId> дарсан үед
     if (text.startsWith('/start')) {
       const payload = text.replace('/start', '').trim();
       const listingId = payload.startsWith('verify_') ? payload.replace('verify_', '').trim() : '';
@@ -62,7 +66,6 @@ export async function POST(req: NextRequest) {
         }
       );
 
-      // Хэрэв listingId байвал түр зуур санах эсвэл дараагийн contact дээр холбоход ашиглана
       if (listingId) {
         await supabaseAdmin
           .from('listings')
@@ -73,12 +76,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
-    // 2. Хэрэглэгч утасны дугаараа хуваалцсан үед
     if (contact?.phone_number) {
       const cleanPhone = normalizeMnPhone(contact.phone_number);
       const chatIdStr = String(chatId);
 
-      // verified_phones хүснэгтэд хадгалах
       const { error: verifyErr } = await supabaseAdmin
         .from('verified_phones')
         .upsert(
@@ -94,7 +95,6 @@ export async function POST(req: NextRequest) {
         console.error('verified_phones upsert error:', verifyErr);
       }
 
-      // Тухайн дугаартай болон энэ chatId холбогдсон зарыг баталгаажсан болгох
       await supabaseAdmin
         .from('listings')
         .update({
