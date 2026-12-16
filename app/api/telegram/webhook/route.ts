@@ -12,7 +12,20 @@ function getSupabaseAdmin() {
 
 function normalizeMnPhone(raw: string): string {
   const digits = String(raw || '').replace(/\D/g, '');
-  return digits.startsWith('976') && digits.length === 11 ? digits.slice(3) : digits;
+  if (digits.startsWith('976') && digits.length === 11) {
+    return digits.slice(3);
+  }
+  if (digits.startsWith('0') && digits.length === 9) {
+    return digits.slice(1);
+  }
+  return digits.slice(-8);
+}
+
+function isSameMnPhone(a: string, b: string): boolean {
+  const cleanA = normalizeMnPhone(a);
+  const cleanB = normalizeMnPhone(b);
+  if (!cleanA || !cleanB) return false;
+  return cleanA === cleanB;
 }
 
 async function sendTelegramMessage(chatId: number | string, text: string, replyMarkup?: object) {
@@ -112,7 +125,7 @@ export async function POST(req: NextRequest) {
       const matchedIds = (recentListings || [])
         .filter(
           (row) =>
-            normalizeMnPhone(row.phone || '') === cleanPhone ||
+            isSameMnPhone(row.phone || '', cleanPhone) ||
             String(row.poster_telegram_chat_id || '') === chatIdStr
         )
         .map((row) => row.id);
