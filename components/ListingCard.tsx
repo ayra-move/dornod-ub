@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import type { Listing } from '@/lib/listingFilter';
 
 interface ListingCardProps {
-  item: Listing;
+  item: Listing & { is_phone_verified?: boolean | null };
   isExpired?: boolean;
   onReported?: (listingId: number) => void;
   onDelete?: (item: Listing, pin: string) => Promise<void> | void;
@@ -84,6 +84,24 @@ export default function ListingCard({
                 {item.post_type}
               </span>
             )}
+            {item.is_phone_verified && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="w-3.5 h-3.5 text-emerald-600 shrink-0"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M16.403 12.652a3 3 0 000-5.304 3 3 0 00-3.75-3.751 3 3 0 00-5.305 0 3 3 0 00-3.751 3.75 3 3 0 000 5.305 3 3 0 003.75 3.751 3 3 0 005.305 0 3 3 0 003.751-3.75zm-2.546-4.46a.75.75 0 00-1.214-.883l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span>Утас баталгаажсан</span>
+              </span>
+            )}
             {item.travel_date && <span>Хөдлөх: {item.travel_date}</span>}
             {isExpired && (
               <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-600">
@@ -102,7 +120,7 @@ export default function ListingCard({
               {Number(String(item.price).replace(/[^\d.-]/g, '')).toLocaleString()}₮
             </span>
           )}
-{item.phone && (
+          {item.phone && (
             <a
               href={`tel:${item.phone}`}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 transition"
