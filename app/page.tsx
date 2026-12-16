@@ -971,7 +971,7 @@ return (
           </div>
         </div>
 
- {loading ? (
+{loading ? (
           <div className="text-center py-10 text-gray-500 text-sm">Зарууд ачааллаж байна...</div>
         ) : filteredListings.length === 0 ? (
           <div className="bg-white rounded-xl p-8 text-center text-gray-500 text-sm border border-gray-200">
@@ -1002,6 +1002,43 @@ return (
                   />
                 );
               })}
+          </div>
+        )}
+
+        {justCreatedListing && !justCreatedListing.is_phone_verified && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                ✓ Зар амжилттай нийтлэгдлээ
+              </div>
+              <h3 className="mt-2 text-lg font-bold text-slate-900">
+                Утасны дугаараа Telegram-аар баталгаажуулах уу? (0₮)
+              </h3>
+              <p className="mt-2 text-sm text-slate-600">
+                Баталгаажуулснаар таны заран дээр{' '}
+                <span className="font-semibold text-emerald-700">«✓ Утас баталгаажсан»</span>{' '}
+                тэмдэг гарч, зорчигчид илүү итгэхээс гадна зарын хугацаа дуусахад Telegram-аар сануулга ирнэ.
+              </p>
+
+              <div className="mt-5 flex flex-col gap-2.5">
+                <a
+                  href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME}?start=verify_${justCreatedListing.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setJustCreatedListing(null)}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-600"
+                >
+                  Telegram-аар баталгаажуулах
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setJustCreatedListing(null)}
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  Дараа болъё
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
