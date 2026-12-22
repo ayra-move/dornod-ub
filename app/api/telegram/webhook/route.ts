@@ -97,6 +97,7 @@ export async function POST(req: NextRequest) {
       const cleanPhone = normalizeMnPhone(contact.phone_number);
       const chatIdStr = String(chatId);
 
+      // 1. verified_phones руу бичих
       const { error: verifyErr } = await supabaseAdmin
         .from('verified_phones')
         .upsert(
@@ -109,17 +110,26 @@ export async function POST(req: NextRequest) {
         );
 
       if (verifyErr) {
-        console.error('verified_phones upsert error:', verifyErr);
+        await sendTelegramMessage(
+          chatId,
+          `1. verified_phones АЛДАА:\n${verifyErr.message}\ncleanPhone=${cleanPhone}`
+        );
+        return NextResponse.json({ ok: true });
       }
 
-      const { data: recentListings, error: fetchListingsErr } = await supabaseAdmin
+      // 2. listings унших
+      const { data: recentListings, error: fetchErr } = await supabaseAdmin
         .from('listings')
         .select('id, phone, poster_telegram_chat_id')
         .order('id', { ascending: false })
         .limit(100);
 
-      if (fetchListingsErr) {
-        console.error('listings select error:', fetchListingsErr);
+      if (fetchErr) {
+        await sendTelegramMessage(
+          chatId,
+          `2. listings УНШИХ АЛДАА:\n${fetchErr.message}`
+        );
+        return NextResponse.json({ ok: true });
       }
 
       const matchedIds = (recentListings || [])
@@ -130,34 +140,26 @@ export async function POST(req: NextRequest) {
         )
         .map((row) => row.id);
 
-      if (matchedIds.length > 0) {
-        const { error: updateListingsErr } = await supabaseAdmin
-          .from('listings')
-          .update({
-            is_phone_verified: true,
-            poster_telegram_chat_id: chatIdStr,
-          })
-          .in('id', matchedIds);
-
-        if (updateListingsErr) {
-          console.error('listings update error:', updateListingsErr);
-        }
+      if (matchedIds.length === 0) {
+        await sendTelegramMessage(
+          chatId,
+          `3. ТААРСАН ЗАР ОЛДСОНГҮЙ:\ncleanPhone=${cleanPhone}\nraw=${contact.phone_number}`
+        );
+        return NextResponse.json({ ok: true });
       }
 
-      await sendTelegramMessage(
-        chatId,
-        `✓ ${cleanPhone} дугаар амжилттай баталгаажлаа! Таны заран дээр «✓ Утас баталгаажсан» тэмдэг идэвхжиж, хугацаа дуусахад сануулга ирнэ.`,
-        {
-          remove_keyboard: true,
-        }
-      );
+      // 3. listings шинэчлэх
+      const { error: updateErr } = await supabaseAdmin
+        .from('listings')
+        .update({
+          is_phone_verified: true,
+          poster_telegram_chat_id: chatIdStr,
+        })
+        .in('id', matchedIds);
 
-      return NextResponse.json({ ok: true });
-    }
-
-    return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error('Telegram webhook error:', err);
-    return NextResponse.json({ ok: true });
-  }
-}
+      if (updateErr) {
+        await sendTelegramMessage(
+          chatId,
+          `4. listings UPDATE АЛДАА:\n${updateErr.message}`
+        );
+        return NextResponse.json
