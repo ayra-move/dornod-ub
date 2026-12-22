@@ -162,4 +162,23 @@ export async function POST(req: NextRequest) {
           chatId,
           `4. listings UPDATE АЛДАА:\n${updateErr.message}`
         );
-        return NextResponse.json
+        return NextResponse.json({ ok: true });
+      }
+
+      await sendTelegramMessage(
+        chatId,
+        `✓ ${cleanPhone} дугаар амжилттай баталгаажлаа! Шинэчлэгдсэн зар: ${matchedIds.join(', ')}`,
+        {
+          remove_keyboard: true,
+        }
+      );
+
+      return NextResponse.json({ ok: true });
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error('Telegram webhook error:', err);
+    return NextResponse.json({ ok: true });
+  }
+}
