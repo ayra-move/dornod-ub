@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { POPULAR_ROUTES } from '@/lib/routes';
 import ListingCard from '@/components/ListingCard';
 import { isListingVisible, type Listing } from '@/lib/listingFilter';
+export const dynamic = 'force-dynamic';
 interface BookingItem {
   id: number;
   listing_id: number;
@@ -176,11 +177,13 @@ const [copiedCode, setCopiedCode] = useState<string | null>(null);
       twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
       const cutoffDate = twoDaysAgo.toISOString().split('T')[0];
 
-      const { data, error } = await supabase
-        .from('listings')
-        .select('*')
-        .gte('travel_date', cutoffDate)
-        .order('travel_date', { ascending: true });
+const { data, error } = await supabase
+  .from('listings')
+  .select('*')
+  .eq('is_deleted', false)
+  .is('deleted_at', null)
+  .gte('travel_date', cutoffDate)
+  .order('travel_date', { ascending: true });
 
       if (!error && data) {
         const today = new Date().toISOString().split('T')[0];
@@ -332,18 +335,22 @@ const formattedDirection = `${origin} -> ${destination}`;
 const handleDeleteListing = async (item: Listing, enteredPin: string) => {
     const trimmedPin = enteredPin.trim();
     if (trimmedPin === ADMIN_MASTER_PIN || (item.pin_code && trimmedPin === item.pin_code)) {
-      const { error } = await supabase.from('listings').delete().eq('id', item.id);
-      if (!error) {
-        setDeletingId(null);
-        setInputPin('');
-        fetchListings();
-        fetchBookings();
-      } else {
-        alert('Устгахад алдаа гарлаа: ' + error.message);
-      }
-    } else {
-      alert('ПИН код буруу байна!');
-    }
+const { error } = await supabase
+  .from('listings')
+  .update({
+    is_deleted: true,
+    deleted_at: new Date().toISOString(),
+  })
+  .eq('id', item.id);
+
+if (!error) {
+  setDeletingId(null);
+  setInputPin('');
+  fetchListings();
+  fetchBookings();
+} else {
+  alert('Устгахад алдаа гарлаа: ' + error.message);
+}
   };
 
   const handleCreateCargoBooking = async (e: React.FormEvent, item: Listing) => {
