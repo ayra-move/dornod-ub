@@ -333,27 +333,30 @@ const formattedDirection = `${origin} -> ${destination}`;
   };
 
 const handleDeleteListing = async (item: Listing, enteredPin: string) => {
-    const trimmedPin = enteredPin.trim();
-    if (trimmedPin === ADMIN_MASTER_PIN || (item.pin_code && trimmedPin === item.pin_code)) {
-const { error } = await supabase
-  .from('listings')
-  .update({
-    is_deleted: true,
-    deleted_at: new Date().toISOString(),
-  })
-  .eq('id', item.id);
+  const trimmedPin = enteredPin.trim();
+  if (trimmedPin === ADMIN_MASTER_PIN || (item.pin_code && trimmedPin === item.pin_code)) {
+    const { error } = await supabase
+      .from('listings')
+      .update({
+        is_deleted: true,
+        deleted_at: new Date().toISOString(),
+      })
+      .eq('id', item.id);
 
-if (!error) {
-  setDeletingId(null);
-  setInputPin('');
-  fetchListings();
-  fetchBookings();
-} else {
-  alert('Устгахад алдаа гарлаа: ' + error.message);
-}
-  };
+    if (!error) {
+      setDeletingId(null);
+      setInputPin('');
+      fetchListings();
+      fetchBookings();
+    } else {
+      alert('Устгахад алдаа гарлаа: ' + error.message);
+    }
+  } else {
+    alert('ПИН код буруу байна!');
+  }
+};
 
-  const handleCreateCargoBooking = async (e: React.FormEvent, item: Listing) => {
+const handleCreateCargoBooking = async (e: React.FormEvent, item: Listing) => {
     e.preventDefault();
     if (CARGO_PAYMENT_MAINTENANCE) {
       alert('Ачааны төлбөрийн хэсэг түр засвартай байна. Тун удахгүй ажиллаж эхэлнэ.');
