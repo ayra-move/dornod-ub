@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { revalidatePath } from 'next/cache';
+import { POPULAR_ROUTES } from '@/lib/routes';
 
 function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -178,7 +180,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true });
       }
 
-      if (data.startsWith('confirm_del:')) {
+   if (data.startsWith('confirm_del:')) {
         const listingId = data.replace('confirm_del:', '');
         const { data: updatedRows, error } = await supabaseAdmin
           .from('listings')
@@ -192,12 +194,20 @@ export async function POST(req: NextRequest) {
           .select('id');
 
         if (error || !updatedRows || updatedRows.length === 0) {
+          if (error) {
+            console.error('Telegram soft-delete failed:', error);
+          }
           await answerCallbackQuery(
             cq.id,
             'Устгах боломжгүй эсвэл аль хэдийн устсан байна.',
             true
           );
           return NextResponse.json({ ok: true });
+        }
+
+        revalidatePath('/');
+        for (const route of POPULAR_ROUTES) {
+          revalidatePath(`/${route.slug}`);
         }
 
         if (chatId && messageId) {
