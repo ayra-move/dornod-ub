@@ -113,7 +113,7 @@ export default function Home() {
 
   const [origin, setOrigin] = useState('Дорнод — Чойбалсан');
   const [destination, setDestination] = useState('Улаанбаатар');
-  const [, set] = useState<string>('');
+const [postType, setPostType] = useState('Жолооч');
   const [travelDate, setTravelDate] = useState('');
   const [seatCount, setSeatCount] = useState('3 суудалтай');
   const [cargoOption, setCargoOption] = useState('Ачаа авна (жижиг/дунд)');
