@@ -61,7 +61,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 async function RouteListings({ routeConfig }: { routeConfig: RouteConfig }) {
   const { data } = await supabase
     .from('listings')
-    .select('id, direction, post_type, travel_date, seats_or_cargo, location, price, phone, note, report_count, created_at')
+    .select(
+      'id, direction, post_type, travel_date, seats_or_cargo, location, price, phone, note, report_count, is_phone_verified, created_at'
+    )
     .ilike('direction', `%${routeConfig.from}%`)
     .ilike('direction', `%${routeConfig.to}%`)
     .order('created_at', { ascending: false })
