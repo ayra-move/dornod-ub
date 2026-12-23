@@ -96,7 +96,7 @@ export default function Home() {
   const [filterOrigin, setFilterOrigin] = useState('Бүгд');
   const [filterDestination, setFilterDestination] = useState('Бүгд');
   const [filterType, setFilterType] = useState('Бүгд');
-  const [phoneFilter, setPhoneFilter] = useState('');
+  const [, set] = useState('');
   const [showForm, setShowForm] = useState(false);
 
   // Санал хүсэлтийн хэсэг
@@ -524,7 +524,7 @@ const unitAmount = extractNumericPrice(String(item.price ?? ''));
     } else {
       alert('Санал илгээхэд алдаа гарлаа: ' + error.message);
     }
-  };
+};
 
 const filteredListings = listings.filter((item) => {
     const parsed = parseDirection(item.direction);
