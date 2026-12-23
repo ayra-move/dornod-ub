@@ -6,7 +6,6 @@ import { supabase } from '@/lib/supabase';
 import { POPULAR_ROUTES } from '@/lib/routes';
 import ListingCard from '@/components/ListingCard';
 import { isListingVisible, type Listing } from '@/lib/listingFilter';
-export const dynamic = 'force-dynamic';
 interface BookingItem {
   id: number;
   listing_id: number;
