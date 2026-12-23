@@ -28,17 +28,54 @@ function isSameMnPhone(a: string, b: string): boolean {
   return cleanA === cleanB;
 }
 
-async function sendTelegramMessage(chatId: number | string, text: string, replyMarkup?: object) {
+async function telegramApi(method: string, body: Record<string, unknown>) {
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   if (!botToken) return;
-  await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: chatId,
-      text,
-      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-    }),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    console.error(`Telegram ${method} failed:`, await res.text());
+  }
+}
+
+async function sendTelegramMessage(
+  chatId: number | string,
+  text: string,
+  replyMarkup?: object
+) {
+  await telegramApi('sendMessage', {
+    chat_id: chatId,
+    text,
+    ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+  });
+}
+
+async function editTelegramMessage(
+  chatId: number | string,
+  messageId: number,
+  text: string,
+  replyMarkup?: object
+) {
+  await telegramApi('editMessageText', {
+    chat_id: chatId,
+    message_id: messageId,
+    text,
+    reply_markup: replyMarkup ?? { inline_keyboard: [] },
+  });
+}
+
+async function answerCallbackQuery(
+  callbackQueryId: string,
+  text?: string,
+  showAlert = false
+) {
+  await telegramApi('answerCallbackQuery', {
+    callback_query_id: callbackQueryId,
+    ...(text ? { text } : {}),
+    show_alert: showAlert,
   });
 }
 
@@ -46,17 +83,138 @@ export async function POST(req: NextRequest) {
   try {
     const supabaseAdmin = getSupabaseAdmin();
     const update = await req.json();
-    const message = update?.message;
 
+    // 1. Inline товч дарах үед (зарыг баталгаажуулж устгах)
+    const cq = update?.callback_query;
+    if (cq) {
+      const data: string = cq.data || '';
+      const userId = String(cq.from?.id || '');
+      const chatId = cq.message?.chat?.id;
+      const messageId = cq.message?.message_id;
+
+      if (data.startsWith('ask_del:')) {
+        const listingId = data.replace('ask_del:', '');
+        if (chatId && messageId) {
+          await editTelegramMessage(
+            chatId,
+            messageId,
+            'Энэ зарыг устгахдаа итгэлтэй байна уу?',
+            {
+              inline_keyboard: [
+                [
+                  { text: 'Тийм, устгах', callback_data: `confirm_del:${listingId}` },
+                  { text: 'Болих', callback_data: `cancel_del:${listingId}` },
+                ],
+              ],
+            }
+          );
+        }
+        await answerCallbackQuery(cq.id);
+        return NextResponse.json({ ok: true });
+      }
+
+      if (data.startsWith('cancel_del:')) {
+        const listingId = data.replace('cancel_del:', '');
+        const { data: item } = await supabaseAdmin
+          .from('listings')
+          .select('id, direction, travel_date, post_type')
+          .eq('id', listingId)
+          .eq('poster_telegram_chat_id', userId)
+          .maybeSingle();
+
+        if (chatId && messageId && item) {
+          const label = [item.direction || 'Чиглэлгүй', item.travel_date || 'Огноогүй', item.post_type]
+            .filter(Boolean)
+            .join(' | ');
+          await editTelegramMessage(chatId, messageId, label, {
+            inline_keyboard: [[{ text: '🗑 Устгах', callback_data: `ask_del:${item.id}` }]],
+          });
+        }
+        await answerCallbackQuery(cq.id, 'Цуцлагдлаа');
+        return NextResponse.json({ ok: true });
+      }
+
+      if (data.startsWith('confirm_del:')) {
+        const listingId = data.replace('confirm_del:', '');
+        const { data: deletedRows, error } = await supabaseAdmin
+          .from('listings')
+          .delete()
+          .eq('id', listingId)
+          .eq('poster_telegram_chat_id', userId)
+          .select('id');
+
+        if (error || !deletedRows || deletedRows.length === 0) {
+          await answerCallbackQuery(
+            cq.id,
+            'Устгах боломжгүй эсвэл аль хэдийн устсан байна.',
+            true
+          );
+          return NextResponse.json({ ok: true });
+        }
+
+        if (chatId && messageId) {
+          await editTelegramMessage(chatId, messageId, '🗑 Зар сайт дээрээс устгагдлаа.');
+        }
+        await answerCallbackQuery(cq.id, 'Зар устлаа');
+        return NextResponse.json({ ok: true });
+      }
+
+      await answerCallbackQuery(cq.id);
+      return NextResponse.json({ ok: true });
+    }
+
+    // 2. Энгийн мессеж / команд
+    const message = update?.message;
     if (!message) {
       return NextResponse.json({ ok: true });
     }
 
     const chatId = message.chat?.id;
+    const fromId = String(message.from?.id ?? chatId ?? '');
     const text: string = message.text?.trim() || '';
     const contact = message.contact;
 
     if (!chatId) {
+      return NextResponse.json({ ok: true });
+    }
+
+    if (text === '/my' || text.startsWith('/my@') || text === 'Миний зарууд') {
+      const { data: myListings, error } = await supabaseAdmin
+        .from('listings')
+        .select('id, direction, travel_date, post_type')
+        .eq('poster_telegram_chat_id', fromId)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (error) {
+        await sendTelegramMessage(chatId, 'Заруудыг унших үед алдаа гарлаа.');
+        return NextResponse.json({ ok: true });
+      }
+
+      if (!myListings || myListings.length === 0) {
+        await sendTelegramMessage(
+          chatId,
+          'Танд одоогоор холбогдсон идэвхтэй зар олдсонгүй.'
+        );
+        return NextResponse.json({ ok: true });
+      }
+
+      await sendTelegramMessage(chatId, `Таны сүүлийн ${myListings.length} зар:`);
+
+      for (const item of myListings) {
+        const summary = [
+          item.direction || 'Чиглэлгүй',
+          item.travel_date ? `📅 ${item.travel_date}` : null,
+          item.post_type ? `🏷 ${item.post_type}` : null,
+        ]
+          .filter(Boolean)
+          .join(' | ');
+
+        await sendTelegramMessage(chatId, summary, {
+          inline_keyboard: [[{ text: '🗑 Устгах', callback_data: `ask_del:${item.id}` }]],
+        });
+      }
+
       return NextResponse.json({ ok: true });
     }
 
@@ -97,7 +255,6 @@ export async function POST(req: NextRequest) {
       const cleanPhone = normalizeMnPhone(contact.phone_number);
       const chatIdStr = String(chatId);
 
-      // 1. verified_phones руу бичих
       const { error: verifyErr } = await supabaseAdmin
         .from('verified_phones')
         .upsert(
@@ -117,7 +274,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true });
       }
 
-      // 2. listings унших
       const { data: recentListings, error: fetchErr } = await supabaseAdmin
         .from('listings')
         .select('id, phone, poster_telegram_chat_id')
@@ -148,7 +304,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true });
       }
 
-      // 3. listings шинэчлэх
       const { error: updateErr } = await supabaseAdmin
         .from('listings')
         .update({
