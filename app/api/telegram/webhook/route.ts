@@ -28,6 +28,21 @@ function isSameMnPhone(a: string, b: string): boolean {
   return cleanA === cleanB;
 }
 
+function isListingExpiredOrHidden(travelDateStr?: string | null): boolean {
+  if (!travelDateStr) return false;
+
+  const parsed = new Date(`${travelDateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return false;
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const travelStart = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime();
+  const diffDays = Math.floor((todayStart - travelStart) / (1000 * 60 * 60 * 24));
+
+  // Вэб дээр 3 хоногоос хэтэрсэн зар нуугддагтай ижил (зөвхөн өнөөдөр/ирээдүй бол diffDays > 0 гэж өөрчлөөрэй)
+  return diffDays >= 3;
+}
+
 async function telegramApi(method: string, body: Record<string, unknown>) {
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   if (!botToken) return;
@@ -84,7 +99,7 @@ export async function POST(req: NextRequest) {
     const supabaseAdmin = getSupabaseAdmin();
     const update = await req.json();
 
-    // 1. Inline товч дарах үед (зарыг баталгаажуулж устгах)
+    // 1. Inline товч дарах үед (зарыг баталгаажуулж soft delete хийх)
     const cq = update?.callback_query;
     if (cq) {
       const data: string = cq.data || '';
@@ -120,6 +135,7 @@ export async function POST(req: NextRequest) {
           .select('id, direction, travel_date, post_type')
           .eq('id', listingId)
           .eq('poster_telegram_chat_id', userId)
+          .eq('is_deleted', false)
           .maybeSingle();
 
         if (chatId && messageId && item) {
@@ -136,14 +152,18 @@ export async function POST(req: NextRequest) {
 
       if (data.startsWith('confirm_del:')) {
         const listingId = data.replace('confirm_del:', '');
-        const { data: deletedRows, error } = await supabaseAdmin
+        const { data: updatedRows, error } = await supabaseAdmin
           .from('listings')
-          .delete()
+          .update({
+            is_deleted: true,
+            deleted_at: new Date().toISOString(),
+          })
           .eq('id', listingId)
           .eq('poster_telegram_chat_id', userId)
+          .eq('is_deleted', false)
           .select('id');
 
-        if (error || !deletedRows || deletedRows.length === 0) {
+        if (error || !updatedRows || updatedRows.length === 0) {
           await answerCallbackQuery(
             cq.id,
             'Устгах боломжгүй эсвэл аль хэдийн устсан байна.',
@@ -179,27 +199,32 @@ export async function POST(req: NextRequest) {
     }
 
     if (text === '/my' || text.startsWith('/my@') || text === 'Миний зарууд') {
-      const { data: myListings, error } = await supabaseAdmin
+      const { data: rawListings, error } = await supabaseAdmin
         .from('listings')
         .select('id, direction, travel_date, post_type')
         .eq('poster_telegram_chat_id', fromId)
+        .eq('is_deleted', false)
         .order('created_at', { ascending: false })
-        .limit(10);
+        .limit(30);
 
       if (error) {
         await sendTelegramMessage(chatId, 'Заруудыг унших үед алдаа гарлаа.');
         return NextResponse.json({ ok: true });
       }
 
-      if (!myListings || myListings.length === 0) {
+      const myListings = (rawListings || [])
+        .filter((item) => !isListingExpiredOrHidden(item.travel_date))
+        .slice(0, 10);
+
+      if (myListings.length === 0) {
         await sendTelegramMessage(
           chatId,
-          'Танд одоогоор холбогдсон идэвхтэй зар олдсонгүй.'
+          'Танд одоогоор вэб дээр идэвхтэй харагдаж буй зар олдсонгүй.'
         );
         return NextResponse.json({ ok: true });
       }
 
-      await sendTelegramMessage(chatId, `Таны сүүлийн ${myListings.length} зар:`);
+      await sendTelegramMessage(chatId, `Таны идэвхтэй ${myListings.length} зар:`);
 
       for (const item of myListings) {
         const summary = [
