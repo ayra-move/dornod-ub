@@ -7,6 +7,8 @@ import { POPULAR_ROUTES, findRouteBySlug, type RouteConfig } from '@/lib/routes'
 import ListingCard from '@/components/ListingCard';
 import { isListingVisible, type Listing } from '@/lib/listingFilter';
 
+export const dynamic = 'force-dynamic';
+
 type PageProps = {
   params: Promise<{ route: string }>;
 };
@@ -62,14 +64,18 @@ async function RouteListings({ routeConfig }: { routeConfig: RouteConfig }) {
   const { data } = await supabase
     .from('listings')
     .select(
-      'id, direction, post_type, travel_date, seats_or_cargo, location, price, phone, note, pin_code, report_count, is_phone_verified, created_at'
+      'id, direction, post_type, travel_date, seats_or_cargo, location, price, phone, note, pin_code, report_count, is_phone_verified, is_deleted, deleted_at, created_at'
     )
+    .eq('is_deleted', false)
+    .is('deleted_at', null)
     .ilike('direction', `%${routeConfig.from}%`)
     .ilike('direction', `%${routeConfig.to}%`)
     .order('created_at', { ascending: false })
     .limit(50);
 
   const listings: Listing[] = ((data || []) as Listing[]).filter((item) => {
+    if (!isListingVisible(item)) return false;
+
     const dir = (item.direction || '').toLowerCase();
     const fromIdx = dir.indexOf(routeConfig.from.toLowerCase());
     const toIdx = dir.indexOf(routeConfig.to.toLowerCase());
@@ -77,7 +83,7 @@ async function RouteListings({ routeConfig }: { routeConfig: RouteConfig }) {
     if (!matchesRoute) return false;
 
     const { isHidden } = getDateStatus(item.travel_date);
-    return !isHidden && isListingVisible(item);
+    return !isHidden;
   });
 
   return (
