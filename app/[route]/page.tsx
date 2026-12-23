@@ -7,8 +7,6 @@ import { POPULAR_ROUTES, findRouteBySlug, type RouteConfig } from '@/lib/routes'
 import ListingCard from '@/components/ListingCard';
 import { isListingVisible, type Listing } from '@/lib/listingFilter';
 
-export const dynamic = 'force-dynamic';
-
 type PageProps = {
   params: Promise<{ route: string }>;
 };
