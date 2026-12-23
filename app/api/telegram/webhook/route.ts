@@ -28,19 +28,50 @@ function isSameMnPhone(a: string, b: string): boolean {
   return cleanA === cleanB;
 }
 
-function isListingExpiredOrHidden(travelDateStr?: string | null): boolean {
-  if (!travelDateStr) return false;
+type ListingDateStatus = {
+  isExpired: boolean;
+  isHidden: boolean;
+  diffDays: number;
+};
+
+function getListingDateStatus(travelDateStr?: string | null): ListingDateStatus {
+  if (!travelDateStr) {
+    return { isExpired: false, isHidden: false, diffDays: 0 };
+  }
 
   const parsed = new Date(`${travelDateStr}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return false;
+  if (Number.isNaN(parsed.getTime())) {
+    return { isExpired: false, isHidden: false, diffDays: 0 };
+  }
 
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const travelStart = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()).getTime();
   const diffDays = Math.floor((todayStart - travelStart) / (1000 * 60 * 60 * 24));
 
-  // Вэб дээр 3 хоногоос хэтэрсэн зар нуугддагтай ижил (зөвхөн өнөөдөр/ирээдүй бол diffDays > 0 гэж өөрчлөөрэй)
-  return diffDays >= 3;
+  return {
+    isExpired: diffDays > 0,
+    isHidden: diffDays >= 3,
+    diffDays,
+  };
+}
+
+function formatListingSummary(item: {
+  direction?: string | null;
+  travel_date?: string | null;
+  post_type?: string | null;
+}): string {
+  const status = getListingDateStatus(item.travel_date);
+  const statusLabel = status.isExpired ? '⏳ Хугацаа дууссан' : '🟢 Идэвхтэй';
+
+  return [
+    statusLabel,
+    item.direction || 'Чиглэлгүй',
+    item.travel_date ? `📅 ${item.travel_date}` : null,
+    item.post_type ? `🏷 ${item.post_type}` : null,
+  ]
+    .filter(Boolean)
+    .join(' | ');
 }
 
 async function telegramApi(method: string, body: Record<string, unknown>) {
@@ -139,10 +170,7 @@ export async function POST(req: NextRequest) {
           .maybeSingle();
 
         if (chatId && messageId && item) {
-          const label = [item.direction || 'Чиглэлгүй', item.travel_date || 'Огноогүй', item.post_type]
-            .filter(Boolean)
-            .join(' | ');
-          await editTelegramMessage(chatId, messageId, label, {
+          await editTelegramMessage(chatId, messageId, formatListingSummary(item), {
             inline_keyboard: [[{ text: '🗑 Устгах', callback_data: `ask_del:${item.id}` }]],
           });
         }
@@ -212,30 +240,32 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true });
       }
 
-      const myListings = (rawListings || [])
-        .filter((item) => !isListingExpiredOrHidden(item.travel_date))
+      const visibleListings = (rawListings || [])
+        .map((item) => ({
+          ...item,
+          dateStatus: getListingDateStatus(item.travel_date),
+        }))
+        .filter((item) => !item.dateStatus.isHidden)
         .slice(0, 10);
 
-      if (myListings.length === 0) {
+      if (visibleListings.length === 0) {
         await sendTelegramMessage(
           chatId,
-          'Танд одоогоор вэб дээр идэвхтэй харагдаж буй зар олдсонгүй.'
+          'Танд одоогоор вэб дээр харагдаж буй зар олдсонгүй.'
         );
         return NextResponse.json({ ok: true });
       }
 
-      await sendTelegramMessage(chatId, `Таны идэвхтэй ${myListings.length} зар:`);
+      const activeCount = visibleListings.filter((x) => !x.dateStatus.isExpired).length;
+      const expiredCount = visibleListings.filter((x) => x.dateStatus.isExpired).length;
 
-      for (const item of myListings) {
-        const summary = [
-          item.direction || 'Чиглэлгүй',
-          item.travel_date ? `📅 ${item.travel_date}` : null,
-          item.post_type ? `🏷 ${item.post_type}` : null,
-        ]
-          .filter(Boolean)
-          .join(' | ');
+      await sendTelegramMessage(
+        chatId,
+        `Таны зарууд (${visibleListings.length}): 🟢 Идэвхтэй ${activeCount} · ⏳ Хугацаа дууссан ${expiredCount}`
+      );
 
-        await sendTelegramMessage(chatId, summary, {
+      for (const item of visibleListings) {
+        await sendTelegramMessage(chatId, formatListingSummary(item), {
           inline_keyboard: [[{ text: '🗑 Устгах', callback_data: `ask_del:${item.id}` }]],
         });
       }
