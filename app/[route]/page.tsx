@@ -62,7 +62,7 @@ async function RouteListings({ routeConfig }: { routeConfig: RouteConfig }) {
   const { data } = await supabase
     .from('listings')
     .select(
-      'id, direction, post_type, travel_date, seats_or_cargo, location, price, phone, note, report_count, is_phone_verified, created_at'
+      'id, direction, post_type, travel_date, seats_or_cargo, location, price, phone, note, pin_code, report_count, is_phone_verified, created_at'
     )
     .ilike('direction', `%${routeConfig.from}%`)
     .ilike('direction', `%${routeConfig.to}%`)
