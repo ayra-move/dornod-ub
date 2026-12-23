@@ -96,6 +96,7 @@ export default function Home() {
   const [filterOrigin, setFilterOrigin] = useState('Бүгд');
   const [filterDestination, setFilterDestination] = useState('Бүгд');
   const [filterType, setFilterType] = useState('Бүгд');
+  const [phoneFilter, setPhoneFilter] = useState('');
   const [showForm, setShowForm] = useState(false);
 
   // Санал хүсэлтийн хэсэг
@@ -112,7 +113,7 @@ export default function Home() {
 
   const [origin, setOrigin] = useState('Дорнод — Чойбалсан');
   const [destination, setDestination] = useState('Улаанбаатар');
-  const [postType, setPostType] = useState<string>('');
+  const [, set] = useState<string>('');
   const [travelDate, setTravelDate] = useState('');
   const [seatCount, setSeatCount] = useState('3 суудалтай');
   const [cargoOption, setCargoOption] = useState('Ачаа авна (жижиг/дунд)');
@@ -217,7 +218,7 @@ const [copiedCode, setCopiedCode] = useState<string | null>(null);
     const nextOpen = !showForm;
     setShowForm(nextOpen);
     if (nextOpen) {
-      setPostType('');
+      set('');
     }
   };
 
@@ -534,7 +535,11 @@ const filteredListings = listings.filter((item) => {
       item.post_type === filterType ||
       (filterType === 'Жолооч' && item.post_type.startsWith('Жолооч')) ||
       (filterType === 'Зорчигч' && item.post_type.startsWith('Зорчигч'));
-    return matchOrigin && matchDest && matchType && isListingVisible(item);
+    const cleanPhoneFilter = phoneFilter.replace(/\D/g, '');
+    const matchPhone =
+      !cleanPhoneFilter ||
+      (item.phone || '').replace(/\D/g, '').includes(cleanPhoneFilter);
+    return matchOrigin && matchDest && matchType && matchPhone && isListingVisible(item);
   });
 
   const getBadgeStyle = (type: string) => {
@@ -955,7 +960,7 @@ return (
                 </option>
               ))}
             </select>
-          </div>
+</div>
 
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-gray-500">Төрөл:</span>
@@ -968,6 +973,17 @@ return (
               <option value="Жолооч">Жолооч (Унаа/Ачаа)</option>
               <option value="Зорчигч">Зорчигч / Ачаа илгээх</option>
             </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-gray-500">Утас:</span>
+            <input
+              type="tel"
+              value={phoneFilter}
+              onChange={(e) => setPhoneFilter(e.target.value)}
+              placeholder="Дугаараар хайх..."
+              className="border rounded-lg px-2.5 py-1.5 text-xs sm:text-sm bg-white w-36 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
         </div>
 
