@@ -295,7 +295,7 @@ const formattedDirection = `${origin} -> ${destination}`;
     const isPhoneVerified = Boolean(verified);
     const posterChatId = verified?.telegram_chat_id ?? null;
 
-    const { data: createdRow, error } = await supabase
+const { data: createdRow, error } = await supabase
       .from('listings')
       .insert([
         {
@@ -314,32 +314,34 @@ const formattedDirection = `${origin} -> ${destination}`;
       ])
       .select('id, phone, direction, is_phone_verified')
       .single();
-    if (error || !createdRow) {
-  // таны одоогийн алдааны код...
-  return;
-}
-
-// 👇 Smart Matching мэдэгдлийг ард (background) илгээх
-fetch('/api/notify-match', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ listingId: createdRow.id }),
-}).catch((err) => console.error('Match notification failed:', err));
 
     setSubmitting(false);
-    if (!error && createdRow) {
-      setShowForm(false);
-      setPostType('');
-      setPrice('');
-      setPhone('');
-      setPinCode('');
-      setNote('');
-      setCustomLocation('');
-      setJustCreatedListing(createdRow);
-      fetchListings();
-    } else {
-      alert('Алдаа гарлаа: ' + (error?.message || 'Тодорхойгүй алдаа'));
+
+    if (error || !createdRow) {
+      const errMsg =
+        error instanceof Error
+          ? error.message
+          : (error as { message?: string } | null)?.message || 'Тодорхойгүй алдаа';
+      alert('Алдаа гарлаа: ' + errMsg);
+      return;
     }
+
+    // 👇 Smart Matching мэдэгдлийг ард (background) илгээх
+    fetch('/api/notify-match', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ listingId: createdRow.id }),
+    }).catch((err) => console.error('Match notification failed:', err));
+
+    setShowForm(false);
+    setPostType('');
+    setPrice('');
+    setPhone('');
+    setPinCode('');
+    setNote('');
+    setCustomLocation('');
+    setJustCreatedListing(createdRow);
+    fetchListings();
   };
 
 const handleDeleteListing = async (item: Listing, enteredPin: string) => {
