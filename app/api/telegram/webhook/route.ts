@@ -180,7 +180,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true });
       }
 
-   if (data.startsWith('confirm_del:')) {
+      if (data.startsWith('confirm_del:')) {
         const listingId = data.replace('confirm_del:', '');
         const { data: updatedRows, error } = await supabaseAdmin
           .from('listings')
@@ -342,6 +342,7 @@ export async function POST(req: NextRequest) {
       const { data: recentListings, error: fetchErr } = await supabaseAdmin
         .from('listings')
         .select('id, phone, poster_telegram_chat_id')
+        .eq('is_deleted', false)
         .order('id', { ascending: false })
         .limit(100);
 
@@ -354,11 +355,7 @@ export async function POST(req: NextRequest) {
       }
 
       const matchedIds = (recentListings || [])
-        .filter(
-          (row) =>
-            isSameMnPhone(row.phone || '', cleanPhone) ||
-            String(row.poster_telegram_chat_id || '') === chatIdStr
-        )
+        .filter((row) => isSameMnPhone(row.phone || '', cleanPhone))
         .map((row) => row.id);
 
       if (matchedIds.length === 0) {
@@ -375,7 +372,8 @@ export async function POST(req: NextRequest) {
           is_phone_verified: true,
           poster_telegram_chat_id: chatIdStr,
         })
-        .in('id', matchedIds);
+        .in('id', matchedIds)
+        .eq('is_deleted', false);
 
       if (updateErr) {
         await sendTelegramMessage(
@@ -383,6 +381,11 @@ export async function POST(req: NextRequest) {
           `4. listings UPDATE АЛДАА:\n${updateErr.message}`
         );
         return NextResponse.json({ ok: true });
+      }
+
+      revalidatePath('/');
+      for (const route of POPULAR_ROUTES) {
+        revalidatePath(`/${route.slug}`);
       }
 
       await sendTelegramMessage(
