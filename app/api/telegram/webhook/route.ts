@@ -388,14 +388,13 @@ export async function POST(req: NextRequest) {
         revalidatePath(`/${route.slug}`);
       }
 
-      await sendTelegramMessage(
-        chatId,
-        `✓ ${cleanPhone} дугаар амжилттай баталгаажлаа! Шинэчлэгдсэн зар: ${matchedIds.join(', ')}`,
-        {
-          remove_keyboard: true,
-        }
-      );
-
+     await sendTelegramMessage(
+  chatId,
+  `✓ ${cleanPhone} дугаар амжилттай баталгаажлаа!`,
+  {
+    remove_keyboard: true,
+  }
+);
       return NextResponse.json({ ok: true });
     }
 
