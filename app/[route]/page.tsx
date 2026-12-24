@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { POPULAR_ROUTES, findRouteBySlug, type RouteConfig } from '@/lib/routes';
@@ -59,6 +60,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 async function RouteListings({ routeConfig }: { routeConfig: RouteConfig }) {
+  await connection();
+
   const { data } = await supabase
     .from('listings')
     .select(
