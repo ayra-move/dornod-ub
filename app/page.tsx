@@ -314,6 +314,17 @@ const formattedDirection = `${origin} -> ${destination}`;
       ])
       .select('id, phone, direction, is_phone_verified')
       .single();
+    if (error || !createdRow) {
+  // таны одоогийн алдааны код...
+  return;
+}
+
+// 👇 Smart Matching мэдэгдлийг ард (background) илгээх
+fetch('/api/notify-match', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ listingId: createdRow.id }),
+}).catch((err) => console.error('Match notification failed:', err));
 
     setSubmitting(false);
     if (!error && createdRow) {
